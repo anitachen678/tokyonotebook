@@ -28,6 +28,13 @@
       user-select: none;
     }
 
+    html, body, .device-shell {
+      height: 100svh;
+      max-height: 852px;
+      min-height: min(100svh, 852px);
+      overflow: hidden;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -36,15 +43,12 @@
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
       display: flex;
       justify-content: center;
-      min-height: 100dvh;
     }
 
     /* 模擬掌上電紙書外殼與視口 */
     .device-shell {
       width: 100%;
       max-width: 430px;
-      height: 100dvh;
-      max-height: 852px;
       margin: auto;
       background-color: var(--bg-paper);
       border: 2px solid var(--ink-black);
@@ -52,7 +56,6 @@
       flex-direction: column;
       padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 12px) 12px;
       position: relative;
-      overflow: hidden;
       transition: filter 0.12s ease;
     }
 
@@ -106,7 +109,8 @@
 
     /* 主內容區（單頁不捲動設計，必要時內部微調） */
     .main-viewport {
-      flex: 1;
+      flex: 1 1 auto;
+      height: 0;
       min-height: 0;
       display: flex;
       flex-direction: column;
@@ -603,7 +607,7 @@
             <div class="tile-btn" onclick="switchTab('radio')">
               <div class="tile-icon">📻</div>
               <div class="tile-label">日文電台</div>
-              <div class="tile-sub">NHK / 財經</div>
+              <div class="tile-sub">離線播報 / NHK</div>
             </div>
             <div class="tile-btn" onclick="switchTab('horse')">
               <div class="tile-icon">🐎</div>
@@ -683,10 +687,10 @@
               狀態：<span id="audioPlayerState">已停止（零耗電待機）</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;" id="radioList">
-              <div class="list-item" onclick="playStream('NHK ラジオ第1（日文聽力）', '[https://radio-stream.nhk.jp/hls/live/2023229/nhkradiruakr1/master.m3u8](https://radio-stream.nhk.jp/hls/live/2023229/nhkradiruakr1/master.m3u8)')">
-                <span>01. NHK ラジオ第1（日文新聞）</span>
-                <span>日語 / 聽力</span>
-              </div>
+              <button type="button" class="list-item" style="text-align:left;" onclick="playDailyNews()">
+                01. 每日 AI 情報與日文新聞語音播報（離線雙語 TTS）
+              </button>
+              <a class="pill-btn" style="align-self:flex-start; text-decoration:none;" href="https://www.nhk.or.jp/radionews/" target="_blank" rel="noopener noreferrer">外部開啟 NHK 廣播網頁</a>
               <div class="list-item" onclick="speakBatchIpas()">
                 <span>02. iPAS 核心名詞語音循環朗讀</span>
                 <span>考前 / 離線TTS</span>
@@ -816,10 +820,14 @@
     </div>
   </div>
 
-  <audio id="bgAudio"></audio>
 
   <script>
     // ==================== 資料庫（日文單字 ＋ iPAS 考點） ====================
+    // 離線播報資料隨頁面發布。來源：https://www.cyber.gov.au/publication/artificial-intelligence-for-small-business
+    const aiNews = {
+      summary: "澳洲網路安全中心的小企業人工智慧指引提醒，重要決策應保留人工覆核，並查證人工智慧產出的資訊。"
+    };
+
     const jpDeck = [
       {
         head: "競馬（けいば）",
@@ -1080,15 +1088,29 @@
     // ==================== 語音與番茄鐘 ====================
     let speechQueue = null;
     let isIpasReading = false;
+    const synth = window.speechSynthesis;
+    let speechVoices = [];
 
-    function preferredSpeechVoice(synth, lang) {
+    function loadSpeechVoices() {
+      speechVoices = synth?.getVoices() || [];
+    }
+
+    if (synth) {
+      synth.onvoiceschanged = loadSpeechVoices;
+      loadSpeechVoices();
+    }
+
+    function preferredSpeechVoice(lang, localOnly = false) {
+      if (!speechVoices.length) loadSpeechVoices();
       const locale = lang.toLowerCase();
       const language = locale.split("-")[0];
       const preferredName = language === "zh"
         ? /mei[- ]?jia|ting[- ]?ting|siri|enhanced/i
-        : /kyoko|o[- ]?ren|hattori|siri|enhanced|premium/i;
+        : /o[- ]?ren|hattori|siri|enhanced|premium/i;
       const voiceLocale = (voice) => voice.lang.toLowerCase().replaceAll("_", "-");
-      const voices = synth.getVoices().filter((voice) => voiceLocale(voice).split("-")[0] === language);
+      const voices = speechVoices.filter((voice) =>
+        voiceLocale(voice).split("-")[0] === language && (!localOnly || voice.localService)
+      );
       const exact = voices.filter((voice) => voiceLocale(voice) === locale);
       const traditional = language === "zh"
         ? voices.filter((voice) => /^zh-(hant|tw|hk|mo)(-|$)/.test(voiceLocale(voice)))
@@ -1098,6 +1120,9 @@
         return matches.find((voice) => /enhanced|premium/i.test(voice.name)) || matches[0];
       };
       const fallback = (group) => group.find((voice) => voice.default) || group[0];
+      if (language === "ja") {
+        return preferred(exact) || preferred(voices) || fallback(exact) || fallback(voices);
+      }
       return preferred(exact) || preferred(traditional) || fallback(exact) || fallback(traditional)
         || preferred(voices) || fallback(voices);
     }
@@ -1110,10 +1135,17 @@
       queue?.onFinish?.("cancelled");
     }
 
-    function speakSentences(parts, lang, onFinish) {
-      const synth = window.speechSynthesis;
-      const sentences = parts.flatMap((part) => part.match(/[^。！？!?]+[。！？!?]*/g) || [])
-        .map((sentence) => sentence.trim()).filter(Boolean);
+    function sentenceSegments(parts, lang) {
+      return parts.flatMap((part) => part.match(/[^。！？!?]+[。！？!?]*/g) || [])
+        .map((sentence) => sentence.trim()).filter(Boolean)
+        .map((text) => ({ text, lang }));
+    }
+
+    function japaneseCardSegments(item) {
+      return [item.head.split("（")[0], item.t1].map((text) => ({ text, lang: "ja-JP" }));
+    }
+
+    function speakSegments(segments, onFinish) {
       cancelSpeech();
       const queue = { timer: null, utterance: null, onFinish };
       speechQueue = queue;
@@ -1127,24 +1159,26 @@
       function speakNext(index) {
         if (speechQueue !== queue) return;
         queue.timer = null;
-        if (index === sentences.length) {
+        if (index === segments.length) {
           finish("finished");
           return;
         }
 
-        const utterance = new SpeechSynthesisUtterance(sentences[index]);
-        const voice = preferredSpeechVoice(synth, lang);
-        utterance.lang = lang;
-        utterance.rate = 0.78;
-        utterance.pitch = 1.0;
+        const segment = segments[index];
+        const isJapanese = segment.lang === "ja-JP";
+        const utterance = new SpeechSynthesisUtterance(segment.text);
+        const voice = segment.voice || preferredSpeechVoice(segment.lang);
+        utterance.lang = segment.lang;
+        utterance.rate = isJapanese ? 0.82 : 0.78;
+        utterance.pitch = isJapanese ? 1.02 : 1.0;
         if (voice) utterance.voice = voice;
         queue.utterance = utterance;
         utterance.onend = () => {
           if (speechQueue !== queue) return;
-          if (index + 1 === sentences.length) {
+          if (index + 1 === segments.length) {
             finish("finished");
           } else {
-            queue.timer = setTimeout(() => speakNext(index + 1), 450);
+            queue.timer = setTimeout(() => speakNext(index + 1), isJapanese ? 500 : 450);
           }
         };
         utterance.onerror = () => finish("error");
@@ -1162,11 +1196,11 @@
       const isJapanese = state.deckMode === "jp";
       const deck = isJapanese ? jpDeck : ipasDeck;
       const item = deck[state.cardIndex % deck.length];
-      const parts = isJapanese
-        ? [item.head.split("（")[0], item.t1]
-        : [item.head, item.meaning, item.t1];
+      const segments = isJapanese
+        ? japaneseCardSegments(item)
+        : sentenceSegments([item.head, item.meaning, item.t1], item.lang);
       showToast("正在朗讀當前閃卡...");
-      speakSentences(parts, item.lang);
+      speakSegments(segments);
     }
 
     function toggleIpasAudio() {
@@ -1187,7 +1221,7 @@
       btn.classList.add("is-active");
       status.textContent = "朗讀中(點停止)";
       showToast("開始朗讀 iPAS 核心考點");
-      speakSentences(parts, "zh-TW", (result) => {
+      speakSegments(sentenceSegments(parts, "zh-TW"), (result) => {
         isIpasReading = false;
         btn.classList.remove("is-active");
         status.textContent = {
@@ -1205,9 +1239,38 @@
 
     function speakBatchJp() {
       if (!window.speechSynthesis) return;
-      const parts = jpDeck.flatMap((item) => [item.head.split("（")[0], item.t1]);
-      speakSentences(parts, "ja-JP");
+      speakSegments(jpDeck.flatMap(japaneseCardSegments));
       document.getElementById("audioPlayerState").textContent = "正在播放：每日日文單字連續朗讀";
+    }
+
+    function playDailyNews() {
+      if (!synth) {
+        showToast("此瀏覽器不支援語音朗讀");
+        return;
+      }
+
+      const status = document.getElementById("audioPlayerState");
+      const chineseVoice = preferredSpeechVoice("zh-TW", true);
+      const japaneseVoice = preferredSpeechVoice("ja-JP", true);
+      if (!chineseVoice || !japaneseVoice) {
+        showToast("請先在裝置上安裝可離線使用的中文與日文語音");
+        return;
+      }
+
+      const index = state.deckMode === "jp" ? state.cardIndex % jpDeck.length : 0;
+      const segments = sentenceSegments([aiNews.summary], "zh-TW")
+        .map((segment) => ({ ...segment, voice: chineseVoice }));
+      segments.push({ text: jpDeck[index].t1, lang: "ja-JP", voice: japaneseVoice });
+
+      stopAllAudio(false);
+      status.textContent = "播放中：離線 AI 情報與日文例句";
+      speakSegments(segments, (result) => {
+        status.textContent = {
+          finished: "播報完畢",
+          cancelled: "已停止播報",
+          error: "播報中斷，請確認裝置語音設定"
+        }[result];
+      });
     }
 
     let audioCtx = null;
@@ -1238,25 +1301,10 @@
       }
     }
 
-    function playStream(name, url) {
-      stopAllAudio();
-      const audio = document.getElementById("bgAudio");
-      audio.src = url;
-      audio.play().then(() => {
-        document.getElementById("audioPlayerState").textContent = `播放中：${name}`;
-      }).catch(() => {
-        document.getElementById("audioPlayerState").textContent = "串流連線受限，可改用離線 TTS 朗讀";
-      });
-    }
-
-    function stopAllAudio() {
+    function stopAllAudio(notify = true) {
       cancelSpeech();
       document.getElementById("btnTtsReader")?.classList.remove("is-active");
       document.getElementById("ttsStatus").textContent = "點擊聽重點";
-
-      const audio = document.getElementById("bgAudio");
-      audio.pause();
-      audio.src = "";
 
       if (noiseNode) {
         try { noiseNode.stop(); } catch (e) {}
@@ -1267,7 +1315,7 @@
         audioCtx = null;
       }
       document.getElementById("audioPlayerState").textContent = "已停止（資源已釋放）";
-      showToast("已徹底停止音訊並釋放資源");
+      if (notify) showToast("已徹底停止音訊並釋放資源");
     }
 
     // 15 分鐘番茄鐘
