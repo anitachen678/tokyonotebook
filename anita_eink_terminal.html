@@ -378,8 +378,12 @@
       gap: 10px;
     }
 
+    .flashcard-heading { margin-bottom: 0; }
+    .shortcut-link { text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+
     .card-controls {
       display: flex;
+      flex-wrap: wrap;
       gap: 4px;
     }
 
@@ -698,11 +702,11 @@
             </div>
             <div class="countdown-pills">
               <div class="countdown-row">
-                <span>退休轉換倒數</span>
+                <span>2026 年底退休交接倒數</span>
                 <span class="countdown-num" id="cdRetire">-- 天</span>
               </div>
               <div class="countdown-row">
-                <span>2027 iPAS 初級</span>
+                <span>2027 iPAS 初級考試倒數（暫估）</span>
                 <span class="countdown-num" id="cdIpas">-- 天</span>
               </div>
             </div>
@@ -788,14 +792,15 @@
 
         <!-- 第三區：每日雙語學習閃卡（日文單字 / iPAS 考點） -->
         <div class="eink-card flashcard-area">
-          <div class="card-header">
+          <div class="card-header flashcard-heading">
             <div class="card-title" id="cardDeckTitle">★ 每日日文單字</div>
-            <div class="card-controls">
-              <button class="pill-btn" onclick="toggleDeckMode()">切iPAS</button>
-              <button class="pill-btn" onclick="speakCurrentCard()">發音</button>
-              <button class="pill-btn" onclick="prevCard()">上一個</button>
-              <button class="pill-btn dark" onclick="nextCard()">下一個</button>
-            </div>
+            <a class="pill-btn shortcut-link" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">NotebookLM 題庫</a>
+          </div>
+          <div class="card-controls">
+            <button class="pill-btn" onclick="toggleDeckMode()">切iPAS</button>
+            <button class="pill-btn" onclick="speakCurrentCard()">發音</button>
+            <button class="pill-btn" onclick="prevCard()">上一個</button>
+            <button class="pill-btn dark" onclick="nextCard()">下一個</button>
           </div>
           <div>
             <div class="word-main" id="cardHead">競馬（けいば）</div>
@@ -879,7 +884,10 @@
         <section class="eink-card" aria-labelledby="workLogHeading">
           <div class="card-header">
             <div class="card-title" id="workLogHeading">歷史工作紀錄</div>
+          </div>
+          <div class="v2-actions">
             <button type="button" class="pill-btn" onclick="copyWeeklyLogs()">複製本週工作紀錄摘要</button>
+            <button type="button" class="pill-btn" onclick="copyRoadmap()">匯出工作藍圖（複製）</button>
           </div>
           <div class="v2-stack">
             <label class="intel-meta">搜尋關鍵字、日期或狀態
@@ -946,7 +954,30 @@
               <div>母系：ライジングクロス（Rising Cross）</div>
               <div>馬主：サンデーレーシング · 練馬師：斉藤崇史</div>
             </div>
-            <div style="font-size:12px; font-weight:800; margin-bottom:5px;">📌 追星與社群素材備忘：</div>
+            <section class="intel-entry" aria-labelledby="horseNewsHeading">
+              <div class="v2-actions">
+                <a class="pill-btn shortcut-link" href="https://www.jra.go.jp/keiba/g1/arima.html" target="_blank" rel="noopener noreferrer">12/27 有馬紀念（G1・中山草地 2500m）</a>
+                <span id="arimaCountdown" class="eink-badge">倒數計算中</span>
+              </div>
+              <h3 id="horseNewsHeading">最新動向快報</h3>
+              <div id="horseNewsMeta" class="intel-meta"></div>
+              <p id="horseNewsSummary"></p>
+              <p id="horseNewsText" lang="ja"></p>
+              <a id="horseNewsSource" class="intel-meta" href="https://own.netkeiba.com/news/news_detail.html?id=351445" target="_blank" rel="noopener noreferrer">動向來源</a>
+              <div class="v2-actions">
+                <button type="button" id="readHorseButton" class="pill-btn" onclick="readHorseNews()">朗讀日文新聞</button>
+              </div>
+              <details id="horseNewsEditor" class="v2-form">
+                <summary>貼上更新動態</summary>
+                <form class="v2-form" id="horseNewsForm" onsubmit="updateHorseNews(event)">
+                  <label>日文賽馬新聞
+                    <textarea name="article" lang="ja" rows="4" class="v2-field" maxlength="12000" required></textarea>
+                  </label>
+                  <button class="pill-btn dark">儲存賽馬新知</button>
+                </form>
+              </details>
+            </section>
+            <div style="font-size:12px; font-weight:800; margin:8px 0 5px;">📌 追星與社群素材備忘：</div>
             <div style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
               <div class="list-item"><span>✔ 馬券與玩偶周邊收藏清點</span><span>已歸檔</span></div>
               <div class="list-item"><span>✔ 經典賽血統與步幅分析筆記</span><span>Threads 素材</span></div>
@@ -1127,8 +1158,27 @@
       { id: "app-001", title: "APP-001 聚餐投票封測", sub: "開發專案", pct: 0, mins: 0 },
       { id: "ai-os", title: "AI_OS 雙AI協作系統", sub: "開發專案", pct: 0, mins: 0 },
       { id: "dream", title: "控夢超能力 CH-01", sub: "CH-01 序幕與第一幕草稿", pct: 0, mins: 0 },
-      { id: "ipas", title: "116年 iPAS 初級備考", sub: "科目一：人工智慧基礎概論", pct: 0, mins: 0 }
+      { id: "ipas", title: "116年 iPAS 初級備考", sub: "科目一：人工智慧基礎概論", pct: 0, mins: 0 },
+      { id: "anita-social", title: "銀髮大嬸 Anita 社群經營（Threads/IG 四週排程）", sub: "Threads / IG · 四週貼文規劃", pct: 0, mins: 0 }
     ];
+    const ARIMA_DATE = "2026-12-27";
+    const RETIRE_DATE = "2026-12-31";
+    const IPAS_ESTIMATED_DATE = "2027-03-20";
+    const defaultHorseNews = {
+      date: "2026-12-09",
+      summary: "北十字星於 2026/12/08 返回栗東トレセン。12/09 公布 C.デムーロ 續騎，預定出戰 12/27 有馬紀念，挑戰春秋古馬三冠全勤。",
+      text: "クロワデュノールは十二月八日に栗東トレセンへ戻りました。二十七日の有馬記念では、クリスチャン・デムーロ騎手が引き続き騎乗する予定です。出走すれば、春と秋の古馬三冠の全六戦に出走することになります。"
+    };
+    const roadmap = [
+      { id: "social", date: "", cadence: "每週", text: "[社群經營] 銀髮大嬸 Anita（Threads/IG）：每週發布「北十字星有馬紀念備戰＋中年 AI 自學＋橘貓觀察」貼文。" },
+      { id: "handover", date: RETIRE_DATE, cadence: "2026/12/31 前", text: "[職場轉型] 2026/12/31 前完成品牌代理與門市營運交接清點，整理「小微企業 AI 導入健檢問卷」作品集。" },
+      { id: "study", date: "", cadence: "每日", text: "[備考學習] 每日 15 分鐘使用 NotebookLM 複習 116 年 iPAS 初級題庫與日文賽馬詞彙本。" },
+      { id: "maintenance", date: "", cadence: "每週五", text: "[系統維運] 每週五執行「雙 AI 共用資料中心」檢核並匯出 JSON 備份至 AI-SSD（AI Studio NT$325，監控 NT$250 止損線）。" }
+    ];
+
+    function roadmapLog(item, done = false) {
+      return { roadmapId: item.id, date: item.date, text: item.text, status: "待驗證", task: true, done };
+    }
     const defaultNews = [
       {
         title: "AI 產業｜小企業導入 AI 與人工覆核", summary: aiNews.summary, date: "", tool: false, security: "",
@@ -1155,7 +1205,8 @@
         cardIndex: 0,
         memos: [],
         news: defaultNews.map((news) => ({ ...news })),
-        workLogs: []
+        workLogs: roadmap.map((item) => roadmapLog(item)),
+        horseNews: null
       };
     }
 
@@ -1205,6 +1256,13 @@
       };
     }
 
+    function normalizeHorseNews(value) {
+      const date = normalizedDate(value?.date);
+      const text = textValue(value?.text);
+      if (!date || !text || text.length > 12000) throw new Error("賽馬動態缺少有效日期或內容。");
+      return { date, text };
+    }
+
     function normalizeMemo(value) {
       if (!isObject(value) || !textValue(value.text)) throw new Error("靈感筆記缺少內容。");
       return { tag: textValue(value.tag) || "速記", text: textValue(value.text), time: textValue(value.time) };
@@ -1219,15 +1277,17 @@
     function restoreState(saved) {
       const restored = emptyState();
       const savedProjects = Array.isArray(saved.projects) ? saved.projects.map(normalizeProject) : [];
-      const source = saved.version === 2 && savedProjects.length ? savedProjects : restored.projects;
-      restored.projects = mergeBy(source, savedProjects, (project) => project.id);
+      restored.projects = mergeBy(restored.projects, savedProjects, (project) => project.id);
       const selected = savedProjects[saved.trackIndex]?.id;
       restored.trackIndex = Math.max(0, restored.projects.findIndex((project) => project.id === selected));
       restored.deckMode = saved.deckMode === "ipas" ? "ipas" : "jp";
       restored.cardIndex = Math.floor(limitNumber(saved.cardIndex, Number.MAX_SAFE_INTEGER));
       if (Array.isArray(saved.memos)) restored.memos = saved.memos.map(normalizeMemo);
       if (Array.isArray(saved.news)) restored.news = saved.news.map(normalizeNews);
-      if (Array.isArray(saved.workLogs)) restored.workLogs = saved.workLogs.map(normalizeWorkLog);
+      if (Array.isArray(saved.workLogs)) {
+        restored.workLogs = mergeBy(restored.workLogs, saved.workLogs.map(normalizeWorkLog), workLogKey);
+      }
+      if (saved.horseNews != null) restored.horseNews = normalizeHorseNews(saved.horseNews);
       if (isObject(saved.quota)) {
         restored.quota = {
           used: limitNumber(saved.quota.used, 1000000000),
@@ -1261,26 +1321,24 @@
     }
 
     // ==================== 時鐘與倒數計算 ====================
-    function updateClockAndCountdowns() {
-      const now = new Date();
+    function daysUntil(date, today) {
+      return (Date.parse(date) - Date.parse(today)) / 86400000;
+    }
+
+    function updateClockAndCountdowns(now = new Date()) {
       const hh = String(now.getHours()).padStart(2, "0");
       const mm = String(now.getMinutes()).padStart(2, "0");
-      document.getElementById("clockTime").textContent = `${hh}:${mm}`;
-
       const days = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
-      const mo = String(now.getMonth() + 1).padStart(2, "0");
-      const da = String(now.getDate()).padStart(2, "0");
-      document.getElementById("clockDate").textContent = `${mo}/${da} ${days[now.getDay()]} · 銀髮大嬸 Anita`;
+      const today = localDate(now);
+      element("clockTime").textContent = hh + ":" + mm;
+      element("clockDate").textContent = today.slice(5).replace("-", "/") + " " + days[now.getDay()] + " · 銀髮大嬸 Anita";
+      element("cdRetire").textContent = Math.max(0, daysUntil(RETIRE_DATE, today)) + " 天";
+      element("cdIpas").textContent = Math.max(0, daysUntil(IPAS_ESTIMATED_DATE, today)) + " 天";
 
-      // 退休目標：2026-12-31
-      const retireDate = new Date("2026-12-31T23:59:59");
-      const diffRetire = Math.max(0, Math.ceil((retireDate - now) / (1000 * 60 * 60 * 24)));
-      document.getElementById("cdRetire").textContent = `${diffRetire} 天`;
-
-      // 116年(2027) iPAS 初級第一梯次預估：2027-03-20
-      const ipasDate = new Date("2027-03-20T09:00:00");
-      const diffIpas = Math.max(0, Math.ceil((ipasDate - now) / (1000 * 60 * 60 * 24)));
-      document.getElementById("cdIpas").textContent = `${diffIpas} 天`;
+      const japanToday = new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
+      const raceDays = daysUntil(ARIMA_DATE, japanToday);
+      const badge = raceDays > 0 ? "倒數 " + raceDays + " 天" : raceDays === 0 ? "今天舉行" : "賽事日期已過";
+      if (element("arimaCountdown").textContent !== badge) element("arimaCountdown").textContent = badge;
     }
 
     // ==================== 畫面渲染 ====================
@@ -1587,6 +1645,8 @@
         if (log.text) return log;
       }
       if (!isObject(value)) throw new Error("工作紀錄格式有誤。");
+      const planned = roadmap.find((item) => item.id === value.roadmapId);
+      if (planned) return roadmapLog(planned, value.done === true);
       const title = textValue(value.title || value.subject);
       const body = textValue(value.text || value.summary || value.content || value.note || value.description || value["紀錄內容"] || value["內容"] || value["工作紀錄"]);
       const text = [...new Set([title, body].filter(Boolean))].join("\n");
@@ -1607,21 +1667,23 @@
     }
 
     function workLogKey(log) {
-      return JSON.stringify([log.date, log.status, log.text]);
+      return log.roadmapId ? "roadmap:" + log.roadmapId : JSON.stringify([log.date, log.status, log.text]);
     }
 
     function renderWorkLogs() {
       const query = element("logSearch").value.toLowerCase().trim().replace(/(\d)[/.](?=\d)/g, "$1-");
       const words = query.split(/\s+/).filter(Boolean).map((word) => normalizedDate(word) || word);
       const results = state.workLogs.filter((log) => {
-        const content = (log.date + " [" + log.status + "] " + log.text).toLowerCase();
+        const content = (log.date + " [" + log.status + "] " + log.text + (log.roadmapId ? " 工作藍圖" : "")).toLowerCase();
         return words.every((word) => content.includes(word));
       }).sort((a, b) => b.date.localeCompare(a.date));
       element("logCount").textContent = "顯示 " + results.length + " / " + state.workLogs.length + " 筆";
       const entries = results.map((log) => {
         const entry = document.createElement("article");
         entry.className = "intel-entry";
-        entry.append(makeText("div", (log.date || "日期未標記") + " · [" + log.status + "]", "intel-meta"));
+        const plan = roadmap.find((item) => item.id === log.roadmapId);
+        const labelText = plan ? "工作藍圖 · " + plan.cadence : log.date || "日期未標記";
+        entry.append(makeText("div", labelText + " · [" + log.status + "]", "intel-meta"));
         if (log.task) {
           const label = document.createElement("label");
           label.className = "log-task";
@@ -1983,6 +2045,67 @@
       });
     }
 
+    function renderHorseNews() {
+      const news = state.horseNews || defaultHorseNews;
+      element("horseNewsMeta").textContent = news.date + (state.horseNews ? " · 本機更新" : " · 內建快報");
+      element("horseNewsSummary").textContent = state.horseNews ? "" : defaultHorseNews.summary;
+      element("horseNewsText").textContent = news.text;
+      element("horseNewsSource").hidden = Boolean(state.horseNews);
+      if (!element("horseNewsEditor").open) {
+        element("horseNewsForm").elements.article.value = state.horseNews?.text || "";
+      }
+    }
+
+    function updateHorseNews(event) {
+      event.preventDefault();
+      const article = textValue(event.currentTarget.elements.article.value);
+      if (!article) {
+        showToast("請先貼上日文賽馬新聞");
+        return;
+      }
+      try {
+        const next = { ...state, horseNews: normalizeHorseNews({ date: localDate(), text: article }) };
+        storeState(next);
+        state = next;
+      } catch {
+        showToast("賽馬動態無法儲存，請確認本機空間或縮短內文");
+        return;
+      }
+      if (readingHorseNews) cancelSpeech();
+      element("horseNewsEditor").open = false;
+      renderHorseNews();
+      showToast("已更新本機賽馬動態");
+    }
+
+    let readingHorseNews = false;
+
+    function readHorseNews() {
+      if (readingHorseNews) {
+        cancelSpeech();
+        return;
+      }
+      if (!synth) {
+        showToast("此瀏覽器不支援語音朗讀");
+        return;
+      }
+      const voice = preferredSpeechVoice("ja-JP", true);
+      if (!voice) {
+        showToast("請先在裝置安裝可離線使用的日文語音");
+        return;
+      }
+      const news = state.horseNews || defaultHorseNews;
+      const segments = sentenceSegments([news.text], "ja-JP").map((segment) => ({ ...segment, voice }));
+      if (!segments.length) return;
+      stopAllAudio(false);
+      readingHorseNews = true;
+      element("readHorseButton").textContent = "停止朗讀";
+      speakSegments(segments, (result) => {
+        readingHorseNews = false;
+        element("readHorseButton").textContent = "朗讀日文新聞";
+        if (result === "error") showToast("朗讀中斷，請確認裝置語音設定");
+      });
+    }
+
     let audioCtx = null;
     let noiseNode = null;
     function playRainNoise() {
@@ -2094,7 +2217,7 @@
       const payload = raw?.state ?? raw?.data ?? raw;
       const dashboardLogs = Array.isArray(payload) ? payload
         : payload?.workLogs ?? payload?.work_logs ?? payload?.workRecords ?? payload?.records ?? payload?.logs ?? payload?.["工作紀錄"];
-      const terminalKeys = ["projects", "memos", "news", "quota", "deckMode", "cardIndex", "trackIndex"];
+      const terminalKeys = ["projects", "memos", "news", "quota", "deckMode", "cardIndex", "trackIndex", "horseNews"];
       const isTerminal = isObject(payload) && terminalKeys.some((key) => Object.hasOwn(payload, key));
       if (!isTerminal && !Array.isArray(dashboardLogs)) {
         throw new Error("找不到終端備份資料或工作紀錄陣列。");
@@ -2105,7 +2228,11 @@
       const logs = (dashboardLogs || []).map(normalizeWorkLog);
       const next = {
         ...state,
-        workLogs: mergeBy(logs, state.workLogs, workLogKey)
+        workLogs: mergeBy(logs, state.workLogs, workLogKey).map((log) => {
+          if (!log.roadmapId) return log;
+          const imported = logs.find((item) => item.roadmapId === log.roadmapId);
+          return { ...log, done: log.done || imported?.done === true };
+        })
       };
       if (isTerminal) {
         ["projects", "memos", "news"].forEach((key) => {
@@ -2123,6 +2250,9 @@
         if (payload.news) next.news = mergeBy(backup.news, state.news.filter((news) =>
           !backup.news.some((entry) => newsKey(news) === newsKey(entry))), newsKey);
         if (payload.quota) next.quota = backup.quota;
+        if (backup.horseNews && (!next.horseNews || backup.horseNews.date >= next.horseNews.date)) {
+          next.horseNews = backup.horseNews;
+        }
         if (Object.hasOwn(payload, "deckMode")) next.deckMode = backup.deckMode;
         if (Object.hasOwn(payload, "cardIndex")) next.cardIndex = backup.cardIndex;
       }
@@ -2189,6 +2319,14 @@
       copyText(["本週工作紀錄（" + first + " 至 " + last + "）", ...lines].join("\n"), "已複製本週工作紀錄摘要");
     }
 
+    function copyRoadmap() {
+      const lines = roadmap.map((plan) => {
+        const log = state.workLogs.find((item) => item.roadmapId === plan.id);
+        return (log?.done ? "- [x] " : "- [ ] ") + plan.text;
+      });
+      copyText(["未來工作藍圖", ...lines].join("\n"), "已複製工作藍圖");
+    }
+
     function copyHandoffSummary() {
       const projects = state.projects.map((project) =>
         "- " + project.title + " " + project.pct + "%（累計 " + project.mins + " 分鐘）");
@@ -2219,6 +2357,7 @@
       renderMemos();
       renderIntelNews();
       renderWorkLogs();
+      renderHorseNews();
     }
 
     // 初始化
