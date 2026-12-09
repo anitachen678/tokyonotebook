@@ -363,7 +363,8 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
+      gap: 10px;
     }
 
     .card-controls {
@@ -372,7 +373,7 @@
     }
 
     .word-main {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 900;
       letter-spacing: 0.3px;
       margin: 2px 0;
@@ -397,7 +398,7 @@
       display: flex;
       align-items: flex-start;
       gap: 6px;
-      font-size: 12px;
+      font-size: 13px;
       line-height: 1.35;
       margin-bottom: 4px;
       font-weight: 600;
@@ -1077,53 +1078,124 @@
     }
 
     // ==================== 語音與番茄鐘 ====================
+    let speechQueue = null;
+    let isIpasReading = false;
+
+    function preferredSpeechVoice(synth, lang) {
+      const locale = lang.toLowerCase();
+      const language = locale.split("-")[0];
+      const preferredName = language === "zh"
+        ? /mei[- ]?jia|ting[- ]?ting|siri|enhanced/i
+        : /kyoko|o[- ]?ren|hattori|siri|enhanced|premium/i;
+      const voiceLocale = (voice) => voice.lang.toLowerCase().replaceAll("_", "-");
+      const voices = synth.getVoices().filter((voice) => voiceLocale(voice).split("-")[0] === language);
+      const exact = voices.filter((voice) => voiceLocale(voice) === locale);
+      const traditional = language === "zh"
+        ? voices.filter((voice) => /^zh-(hant|tw|hk|mo)(-|$)/.test(voiceLocale(voice)))
+        : [];
+      const preferred = (group) => {
+        const matches = group.filter((voice) => preferredName.test(voice.name));
+        return matches.find((voice) => /enhanced|premium/i.test(voice.name)) || matches[0];
+      };
+      const fallback = (group) => group.find((voice) => voice.default) || group[0];
+      return preferred(exact) || preferred(traditional) || fallback(exact) || fallback(traditional)
+        || preferred(voices) || fallback(voices);
+    }
+
+    function cancelSpeech() {
+      const queue = speechQueue;
+      speechQueue = null;
+      clearTimeout(queue?.timer);
+      window.speechSynthesis?.cancel();
+      queue?.onFinish?.("cancelled");
+    }
+
+    function speakSentences(parts, lang, onFinish) {
+      const synth = window.speechSynthesis;
+      const sentences = parts.flatMap((part) => part.match(/[^。！？!?]+[。！？!?]*/g) || [])
+        .map((sentence) => sentence.trim()).filter(Boolean);
+      cancelSpeech();
+      const queue = { timer: null, utterance: null, onFinish };
+      speechQueue = queue;
+
+      function finish(result) {
+        if (speechQueue !== queue) return;
+        speechQueue = null;
+        onFinish?.(result);
+      }
+
+      function speakNext(index) {
+        if (speechQueue !== queue) return;
+        queue.timer = null;
+        if (index === sentences.length) {
+          finish("finished");
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(sentences[index]);
+        const voice = preferredSpeechVoice(synth, lang);
+        utterance.lang = lang;
+        utterance.rate = 0.78;
+        utterance.pitch = 1.0;
+        if (voice) utterance.voice = voice;
+        queue.utterance = utterance;
+        utterance.onend = () => {
+          if (speechQueue !== queue) return;
+          if (index + 1 === sentences.length) {
+            finish("finished");
+          } else {
+            queue.timer = setTimeout(() => speakNext(index + 1), 450);
+          }
+        };
+        utterance.onerror = () => finish("error");
+        synth.speak(utterance);
+      }
+
+      speakNext(0);
+    }
+
     function speakCurrentCard() {
-      if (!("speechSynthesis" in window)) {
+      if (!window.speechSynthesis) {
         showToast("此瀏覽器不支援語音朗讀");
         return;
       }
-      window.speechSynthesis.cancel();
-      const deck = state.deckMode === "jp" ? jpDeck : ipasDeck;
+      const isJapanese = state.deckMode === "jp";
+      const deck = isJapanese ? jpDeck : ipasDeck;
       const item = deck[state.cardIndex % deck.length];
-      const utter = new SpeechSynthesisUtterance(
-        state.deckMode === "jp" ? `${item.head.split("（")[0]}。${item.t1}` : `${item.head}。${item.meaning}。${item.t1}`
-      );
-      utter.lang = item.lang;
-      utter.rate = 0.92;
-      window.speechSynthesis.speak(utter);
+      const parts = isJapanese
+        ? [item.head.split("（")[0], item.t1]
+        : [item.head, item.meaning, item.t1];
       showToast("正在朗讀當前閃卡...");
+      speakSentences(parts, item.lang);
     }
 
-    let isIpasReading = false;
     function toggleIpasAudio() {
       const btn = document.getElementById("btnTtsReader");
       const status = document.getElementById("ttsStatus");
       if (isIpasReading) {
-        window.speechSynthesis?.cancel();
-        isIpasReading = false;
-        btn.classList.remove("is-active");
-        status.textContent = "已停止釋放";
+        cancelSpeech();
         return;
       }
-      if (!("speechSynthesis" in window)) {
+      if (!window.speechSynthesis) {
         showToast("不支援語音朗讀");
         return;
       }
-      window.speechSynthesis.cancel();
-      const text = ipasDeck.map((d, i) => `第${i + 1}題，${d.head}。${d.meaning}。${d.t1}`).join("。");
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "zh-TW";
-      utter.rate = 0.95;
-      utter.onend = () => {
-        isIpasReading = false;
-        btn.classList.remove("is-active");
-        status.textContent = "朗讀完畢";
-      };
-      window.speechSynthesis.speak(utter);
+      const parts = ipasDeck.flatMap((item, index) => [
+        `第${index + 1}題，${item.head}`, item.meaning, item.t1
+      ]);
       isIpasReading = true;
       btn.classList.add("is-active");
       status.textContent = "朗讀中(點停止)";
       showToast("開始朗讀 iPAS 核心考點");
+      speakSentences(parts, "zh-TW", (result) => {
+        isIpasReading = false;
+        btn.classList.remove("is-active");
+        status.textContent = {
+          finished: "朗讀完畢",
+          cancelled: "已停止釋放",
+          error: "朗讀中斷，請再試一次"
+        }[result];
+      });
     }
 
     function speakBatchIpas() {
@@ -1132,13 +1204,9 @@
     }
 
     function speakBatchJp() {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const text = jpDeck.map((d) => `${d.head.split("（")[0]}。${d.t1}`).join("。");
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "ja-JP";
-      utter.rate = 0.9;
-      window.speechSynthesis.speak(utter);
+      if (!window.speechSynthesis) return;
+      const parts = jpDeck.flatMap((item) => [item.head.split("（")[0], item.t1]);
+      speakSentences(parts, "ja-JP");
       document.getElementById("audioPlayerState").textContent = "正在播放：每日日文單字連續朗讀";
     }
 
@@ -1182,8 +1250,7 @@
     }
 
     function stopAllAudio() {
-      window.speechSynthesis?.cancel();
-      isIpasReading = false;
+      cancelSpeech();
       document.getElementById("btnTtsReader")?.classList.remove("is-active");
       document.getElementById("ttsStatus").textContent = "點擊聽重點";
 
