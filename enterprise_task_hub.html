@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4EF">
+  <title>員工 AI 任務中控台｜主管交付簽核演示</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #F7F4EF;
+      --card: #FFFFFF;
+      --pine: #2F483E;
+      --clay: #C86D51;
+      --clay-ink: #913E29;
+      --ink: #262D28;
+      --muted: #526057;
+      --line: #DAD6CA;
+      --sage: #EAF0EB;
+      --rust: #F7EAE3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.6; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.6; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--clay-ink); outline-offset: 3px; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1, h2, h3 { color: var(--pine); }
+
+    .page { width: min(100% - 48px, 1160px); margin: auto; padding-bottom: 34px; }
+    .masthead {
+      min-height: 61px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 13px;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 0;
+      color: var(--pine);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; }
+    .brand-mark {
+      flex: 0 0 auto;
+      width: 17px;
+      height: 17px;
+      border: 1px solid var(--pine);
+      border-radius: 50% 50% 50% 3px;
+      background: linear-gradient(135deg, var(--pine) 0 50%, var(--paper) 50% 100%);
+    }
+    .mode-tag {
+      border: 1px solid var(--line);
+      border-radius: 100px;
+      padding: 2px 9px;
+      background: var(--card);
+      font-size: 12px;
+    }
+
+    .hero { padding: clamp(23px, 4vw, 42px) 0 19px; }
+    .hero h1 { font-size: clamp(30px, 5vw, 54px); letter-spacing: -0.05em; line-height: 1.16; }
+    .hero p { margin-top: 8px; color: var(--muted); }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 17px;
+    }
+    .status-tile {
+      min-width: 0;
+      display: grid;
+      align-content: start;
+      gap: 2px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--card);
+      font-size: 12px;
+    }
+    .status-tile dt { color: var(--pine); font-weight: 820; }
+    .status-tile dd { padding-left: 22px; color: var(--muted); }
+    .status-icon { display: inline-block; width: 18px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.46fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      min-width: 0;
+      padding: clamp(16px, 2.6vw, 24px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      box-shadow: 0 3px 11px rgb(60 50 30 / 5%);
+    }
+    .panel-title { font-size: clamp(21px, 3vw, 26px); line-height: 1.28; }
+    .help { color: var(--muted); font-size: 13px; }
+    .panel-title + .help { margin-top: 4px; }
+
+    .task-switcher { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 14px 0; }
+    .task-button {
+      display: grid;
+      justify-items: start;
+      align-content: start;
+      gap: 3px;
+      min-width: 0;
+      min-height: 78px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      color: var(--pine);
+      font-size: 13px;
+      font-weight: 750;
+      text-align: left;
+    }
+    .task-button span { font-size: 11px; color: var(--clay-ink); font-weight: 850; }
+    .task-button:is(:hover, [aria-pressed="true"]) { background: var(--sage); border-color: var(--pine); }
+    .task-button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--pine); }
+
+    .form { display: grid; gap: 10px; }
+    .field { display: grid; gap: 4px; color: var(--pine); font-size: 14px; font-weight: 800; }
+    .field :is(input, textarea) {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      border: 1px solid #AFB5A7;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .field textarea { min-height: 93px; resize: vertical; }
+    .field small { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .button {
+      min-height: 43px;
+      min-width: 0;
+      border: 1px solid var(--pine);
+      border-radius: 8px;
+      padding: 7px 12px;
+      color: var(--pine);
+      background: var(--card);
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .button.primary { color: white; background: var(--pine); }
+    .button:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; }
+    .status-message { color: var(--pine); font-size: 13px; font-weight: 700; }
+    .status-message:empty { display: none; }
+
+    .result-area { display: grid; gap: 10px; margin-top: 15px; }
+    .subpanel { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; }
+    .subpanel h3 { font-size: 15px; }
+    .masked-panel { background: var(--sage); }
+    .masked-note {
+      width: 100%;
+      max-height: 140px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+    .masked-contact { margin: 4px 0; font-weight: 750; overflow-wrap: anywhere; }
+    .result-facts {
+      display: grid;
+      grid-template-columns: minmax(86px, 0.32fr) minmax(0, 1fr);
+      gap: 5px 8px;
+      margin: 6px 0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .result-facts dt { color: var(--pine); font-weight: 780; }
+    .result-facts dd { white-space: pre-wrap; }
+    .confirm-panel { background: var(--paper); }
+    .confirm {
+      display: flex;
+      align-items: start;
+      gap: 7px;
+      margin-bottom: 8px;
+      color: var(--pine);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .confirm input { flex: 0 0 auto; width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--pine); }
+
+    .phone-area { position: sticky; top: 14px; min-width: 0; }
+    .phone {
+      width: min(100%, 408px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 6px solid var(--pine);
+      border-radius: 27px;
+      background: #F0EEE5;
+      box-shadow: 0 9px 20px rgb(38 45 40 / 13%);
+    }
+    .phone-top { position: relative; background: var(--pine); color: white; padding: 15px 13px 12px; }
+    .phone-top::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 55px;
+      height: 4px;
+      border-radius: 100px;
+      background: #A6B1A9;
+      transform: translateX(-50%);
+    }
+    .phone-top h2 { color: white; font-size: 19px; line-height: 1.3; }
+    .phone-top p { color: #EDF2EC; font-size: 12px; }
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #FBFAF6;
+      color: var(--pine);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .channel span:first-child {
+      display: grid;
+      place-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--sage);
+    }
+    .thread {
+      display: grid;
+      gap: 8px;
+      min-height: 236px;
+      max-height: min(570px, 65vh);
+      overflow: auto;
+      overscroll-behavior: contain;
+      align-content: start;
+      padding: 11px;
+    }
+    .empty-card { padding: 11px; border: 1px dashed #8A968A; border-radius: 9px; background: #FAF9F4; }
+    .empty-card strong { color: var(--pine); font-size: 14px; }
+    .empty-card p { margin-top: 4px; }
+    .approval-card {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--clay);
+      border-radius: 9px;
+      background: #fff;
+      overflow-wrap: anywhere;
+    }
+    .approval-card.is-archived { border-left-color: var(--pine); }
+    .approval-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+    .approval-heading h3 { font-size: 14px; }
+    .approval-stage { border-radius: 100px; padding: 2px 6px; color: var(--clay-ink); background: var(--rust); font-size: 11px; font-weight: 850; }
+    .is-archived .approval-stage { color: var(--pine); background: var(--sage); }
+    .approval-card .button { width: 100%; }
+    .approval-title { margin-top: 4px; color: var(--pine); font-size: 14px; font-weight: 800; }
+    .phone-foot { min-height: 27px; display: grid; place-content: center; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .credit { margin-top: 16px; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .phone-area { position: static; }
+    }
+
+    @media (max-width: 650px) {
+      .page { width: calc(100% - 24px); }
+      .hero { padding-bottom: 13px; }
+      .status-grid { grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px; }
+      .status-tile { padding: 5px 8px; }
+      .workspace { gap: 12px; }
+      .panel { border-radius: 11px; }
+      .task-switcher { gap: 5px; }
+      .task-button { padding: 6px 5px; min-height: 75px; font-size: 12px; }
+    }
+
+    @media (max-width: 365px) {
+      .actions .button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Anita｜企業 AI 導入演示</span>
+      <span class="mode-tag">純前端互動樣品</span>
+    </header>
+
+    <main>
+      <div class="hero">
+        <h1>員工 AI 任務中控台</h1>
+        <p>員工填寫任務資料，檢查遮罩與草稿，再交給主管簽核。</p>
+      </div>
+
+      <dl class="status-grid" aria-label="企業與安全狀態">
+        <div class="status-tile">
+          <dt><span class="status-icon" aria-hidden="true">🏢</span> 示範企業</dt>
+          <dd>連鎖餐飲／零售門市營運部</dd>
+        </div>
+        <div class="status-tile">
+          <dt><span class="status-icon" aria-hidden="true">🛡️</span> 資安護欄</dt>
+          <dd>前端個資自動去識別化已啟用（手機／姓名遮罩）</dd>
+        </div>
+        <div class="status-tile">
+          <dt><span class="status-icon" aria-hidden="true">🔗</span> 雲端架構（模擬）</dt>
+          <dd>BYOC 企業自有 Google Workspace 隔離環境</dd>
+        </div>
+      </dl>
+
+      <div class="workspace">
+        <section class="panel" aria-labelledby="employee-title">
+          <h2 id="employee-title" class="panel-title">員工工作區</h2>
+          <p class="help">選擇任務，可一鍵帶入含虛構姓名與手機的測試資料。</p>
+
+          <div class="task-switcher" role="group" aria-label="選擇營運任務">
+            <button type="button" class="task-button" data-task="A" aria-pressed="true"><span>任務 A</span>每日門市營業與進出貨異常摘要</button>
+            <button type="button" class="task-button" data-task="B" aria-pressed="false"><span>任務 B</span>電商／門市客訴高情商標準回覆草稿</button>
+            <button type="button" class="task-button" data-task="C" aria-pressed="false"><span>任務 C</span>供應商報價單與採購對帳核對</button>
+          </div>
+
+          <form class="form" id="employee-form" autocomplete="off">
+            <label class="field">
+              聯絡人與手機（選填）
+              <input type="text" id="contact" name="contact" maxlength="100" placeholder="姓名／手機，例：王小明／0912-345-678">
+            </label>
+            <label class="field">
+              <span id="note-label">門市營業與進出貨紀錄</span>
+              <textarea id="note" name="note" rows="4" maxlength="5000" spellcheck="false" aria-describedby="note-hint" required></textarea>
+              <small id="note-hint"></small>
+            </label>
+            <div class="actions">
+              <button type="button" class="button" id="load-example">一鍵填入脫敏測試資料</button>
+              <button type="submit" class="button primary" id="run-task">執行 AI 整理</button>
+            </div>
+            <p class="status-message" id="run-status" role="status"></p>
+          </form>
+
+          <div class="result-area" aria-label="遮罩及整理結果">
+            <section class="subpanel masked-panel" id="masked-preview" aria-labelledby="mask-title" hidden>
+              <h3 id="mask-title">自動去識別化遮罩預覽</h3>
+              <p class="masked-contact" id="masked-contact"></p>
+              <p class="masked-note" id="masked-note"></p>
+              <p class="help" id="mask-stats"></p>
+            </section>
+            <section class="subpanel" id="task-output" aria-labelledby="result-title" hidden>
+              <h3 id="result-title">結構化整理結果</h3>
+              <dl id="result-facts" class="result-facts"></dl>
+            </section>
+            <section class="subpanel confirm-panel" id="delivery-controls" aria-label="員工確認與送審" hidden>
+              <label class="confirm">
+                <input type="checkbox" id="review-confirmed">
+                <span>我已核對摘要與自由文字，確認沒有可辨識個資，並同意送交主管預覽。</span>
+              </label>
+              <button type="button" class="button primary" id="send-approval" disabled>發送至主管 LINE 請求核准</button>
+              <p class="status-message" id="delivery-status" role="status"></p>
+            </section>
+          </div>
+        </section>
+
+        <aside class="phone-area" id="supervisor" aria-labelledby="supervisor-title">
+          <div class="phone">
+            <div class="phone-top">
+              <h2 id="supervisor-title">主管 LINE 交付預覽</h2>
+              <p>本機模擬 · 無實際傳訊或雲端歸檔</p>
+            </div>
+            <div class="channel"><span aria-hidden="true">核</span><span>門市營運部｜主管簽核</span></div>
+            <div id="approval-thread" class="thread" role="region" aria-label="主管簽核卡片" aria-live="polite" tabindex="0">
+              <div class="empty-card" id="approval-empty">
+                <strong>等待員工送審</strong>
+                <p class="help">員工確認整理結果後，簽核卡會出現在這裡。</p>
+              </div>
+            </div>
+            <div class="phone-foot" id="phone-status" role="status">待核准 0 件 · 已歸檔 0 件</div>
+          </div>
+        </aside>
+      </div>
+
+      <p class="credit">遮罩涵蓋可辨識的台灣手機號碼、聯絡欄與有標記的姓名。自由文字請人工複核，並只使用虛構資料演示。</p>
+      <noscript><p>請啟用 JavaScript，以操作本機模擬。</p></noscript>
+    </main>
+  </div>
+  <script>
+    "use strict";
+
+    const element = (id) => document.getElementById(id);
+    const currency = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
+    const executor = "門市營運專員（示範員工）";
+    const tasks = {
+      A: {
+        title: "每日門市營業與進出貨異常摘要",
+        label: "門市營業與進出貨紀錄",
+        hint: "可依序輸入門市、營業額、進出貨、異常與目前處理情況。",
+        example: [
+          "門市：中山示範門市",
+          "營業額：NT$28,650｜86 筆訂單",
+          "進出貨：進貨 40 箱、出貨 12 箱",
+          "異常：盤點冷藏品短少 2 箱；王小明回報到貨外箱破損，聯絡手機 0912-345-678。",
+          "目前處理：已拍照留存，待複查簽收單。"
+        ].join("\n"),
+        summarize: summarizeStore
+      },
+      B: {
+        title: "電商／門市客訴高情商標準回覆草稿",
+        label: "客訴情況與期待處理方式",
+        hint: "可輸入訂單編號、發生情況及客戶希望的處理方式。",
+        example: [
+          "訂單編號：DEMO-1208",
+          "客戶姓名：王小明",
+          "手機：0912-345-678",
+          "客訴情況：配送比預告時段晚，外盒有擠壓痕跡。",
+          "希望處理：確認商品是否可更換，並提供後續處理時間。"
+        ].join("\n"),
+        summarize: summarizeComplaint
+      },
+      C: {
+        title: "供應商報價單與採購對帳核對",
+        label: "報價單與採購單核對資料",
+        hint: "若要自動計算差額，請分行填寫「報價單小計」及「採購單小計」，輸入同幣別金額。",
+        example: [
+          "供應商：松葉包材（虛構）",
+          "採購單：DEMO-PO-042",
+          "品項：紙杯 40 箱",
+          "報價單小計：NT$12,000",
+          "採購單小計：NT$12,800",
+          "備註：含稅方式待確認。"
+        ].join("\n"),
+        summarize: summarizePurchasing
+      }
+    };
+
+    const taskButtons = [...document.querySelectorAll("[data-task]")];
+    const approvals = [];
+    const mobilePattern = /(^|[^\d+])((?:\+?886[ \t.-]*(?:\(0\)[ \t.-]*)?9|09)(?:[ \t().-]*\d){8})(?!\d)/g;
+    const contactLabels = /^(?:供應商聯絡人|客戶姓名|聯絡人|訂購人|顧客|客戶|姓名)[ \t]*:[ \t]*/;
+    const labelledName = /(?:供應商聯絡人|客戶姓名|聯絡人|訂購人|顧客|客戶|姓名)[ \t]*:[ \t]*([\p{Script=Han}·]{2,8}|[A-Za-z][A-Za-z .'’-]{1,45})(?=$|[\n/|,;。!?\s])/gu;
+    const pairedName = /(?:^|[\n,;:。])[ \t]*([\p{Script=Han}·]{2,8}|[A-Za-z][A-Za-z .'’-]{1,45})[ \t]*[/|][ \t]*(?=09|\+?886[ \t.-]*(?:\(0\)[ \t.-]*)?9)/gu;
+    const nameValue = /^(?:[\p{Script=Han}·]{2,8}|[A-Za-z][A-Za-z .'’-]{1,45})$/u;
+
+    let selectedTask = "A";
+    let revision = 0;
+    let draft = null;
+
+    function normalized(value) {
+      return value.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-").trim();
+    }
+
+    function maskInput(rawContact, rawNote) {
+      const contact = normalized(rawContact);
+      const note = normalized(rawNote);
+      const aliases = new Map();
+      let phones = 0;
+
+      function register(name) {
+        const cleaned = name.trim();
+        const key = cleaned.toLowerCase();
+        if (!nameValue.test(cleaned) || aliases.has(key)) return;
+        const index = aliases.size;
+        const suffix = index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+        aliases.set(key, "客戶" + suffix);
+      }
+
+      const candidate = contact.replace(mobilePattern, "$1").replace(contactLabels, "")
+        .replace(/^[\s/|,;:]+|[\s/|,;:]+$/g, "");
+      register(candidate);
+      for (const match of note.matchAll(labelledName)) register(match[1]);
+      for (const match of note.matchAll(pairedName)) register(match[1]);
+
+      function hideMobile(value) {
+        return value.replace(mobilePattern, (_, boundary, matched) => {
+          let digits = matched.replace(/\D/g, "");
+          if (digits.startsWith("886")) digits = "0" + digits.slice(3).replace(/^0/, "");
+          phones++;
+          return boundary + digits.slice(0, 4) + "-***-" + digits.slice(-3);
+        });
+      }
+
+      const maskedContact = hideMobile(contact);
+      const sanitizedPhone = maskedContact.match(/09\d{2}-\*{3}-\d{3}/)?.[0] || "";
+      const safeNote = hideMobile(note);
+      const names = [...aliases.keys()].sort((a, b) => b.length - a.length);
+      const escapedNames = names.map((name) => name.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&"));
+      const namePattern = escapedNames.length ? new RegExp(escapedNames.join("|"), "giu") : null;
+      const visibleNote = namePattern ? safeNote.replace(namePattern, (name) => aliases.get(name.toLowerCase())) : safeNote;
+      const alias = aliases.get(candidate.toLowerCase()) || "";
+      const visibleContact = [alias, sanitizedPhone].filter(Boolean).join(" / ")
+        || (contact ? "聯絡資料已隱去" : "未提供聯絡資料");
+      return { note: visibleNote, contact: visibleContact, alias, names: aliases.size, phones };
+    }
+
+    function readFacts(note) {
+      const facts = new Map();
+      for (const line of note.split(/\r?\n/)) {
+        const match = line.match(/^[ \t]*([^:\n]{1,30}):[ \t]*(.+)$/);
+        if (match) facts.set(match[1].trim(), match[2].trim());
+      }
+      return (...labels) => labels.map((label) => facts.get(label)).find(Boolean) || "";
+    }
+
+    function compact(value, limit = 170) {
+      const clean = value.trim().replace(/\s+/g, " ");
+      return clean.length > limit ? clean.slice(0, limit - 1) + "…" : clean;
+    }
+
+    function summarizeStore(masked) {
+      const find = readFacts(masked.note);
+      const sales = find("營業額", "銷售額", "營業摘要") || "待補營業額及訂單筆數。";
+      const stock = find("進出貨", "庫存", "物流") || "待補當日進出貨紀錄。";
+      const issue = compact(find("異常", "事件", "備註") || masked.note);
+      const next = find("目前處理", "處理情況") || "由門市確認簽收、盤點及物流紀錄。";
+      const store = find("門市", "店點");
+      return {
+        summary: compact([store, issue].filter(Boolean).join("｜")),
+        facts: [["門市", store || "未填寫"], ["營業摘要", sales], ["進出貨", stock], ["異常重點", issue], ["待辦", next]]
+      };
+    }
+
+    function summarizeComplaint(masked) {
+      const find = readFacts(masked.note);
+      const issue = compact(find("客訴情況", "發生情況", "客訴", "問題") || masked.note);
+      const request = find("希望處理", "客戶期待", "期待處理方式");
+      const order = find("訂單編號", "訂單");
+      const greeting = masked.alias ? masked.alias + "，您好。" : "您好。";
+      const reply = greeting + "謝謝您告知我們這次的情況，造成不便，我們很抱歉。"
+        + "我們會先核對相關訂單與處理紀錄，確認可行方案後再向您回覆。若方便，請透過原訂單管道補充必要資訊，謝謝您的耐心等候。";
+      return {
+        summary: compact([order, issue].filter(Boolean).join("｜")),
+        facts: [["客訴重點", issue], ["顧客期待", request || "請承辦人確認。"], ["回覆草稿", reply],
+          ["發送前核對", "查核訂單與實際可提供的處理方案，確認後由人員發送。"]]
+      };
+    }
+
+    function amountInCents(value) {
+      const clean = value.replace(/^(?:NT\$|TWD|\$)[ \t]*/i, "").replace(/[ \t]*元$/, "");
+      if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(clean)) return null;
+      const [whole, fraction = ""] = clean.replaceAll(",", "").split(".");
+      const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+      return Number.isSafeInteger(cents) ? cents : null;
+    }
+
+    function formatMoney(cents) {
+      return "NT$" + currency.format(Math.abs(cents) / 100);
+    }
+
+    function summarizePurchasing(masked) {
+      const find = readFacts(masked.note);
+      const quote = amountInCents(find("報價單小計", "報價金額"));
+      const purchase = amountInCents(find("採購單小計", "採購金額"));
+      const diff = quote === null || purchase === null ? null : purchase - quote;
+      const comparison = diff === null ? "未能比對，請補齊兩筆同幣別的小計。"
+        : diff === 0 ? "兩單小計一致，請再核對稅別與品項。"
+        : "採購單比報價單" + (diff > 0 ? "高 " : "低 ") + formatMoney(diff) + "，需人工核對。";
+      const reference = find("採購單", "供應商");
+      return {
+        summary: compact([reference, comparison].filter(Boolean).join("｜")),
+        facts: [["報價單小計", quote === null ? "待補" : formatMoney(quote)],
+          ["採購單小計", purchase === null ? "待補" : formatMoney(purchase)],
+          ["核對結果", comparison], ["待辦", "核對品項、數量、單位、稅別及運費，再決定是否入帳或付款。"]]
+      };
+    }
+
+    function textNode(tag, text, className) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function setFacts(list, facts) {
+      list.replaceChildren(...facts.flatMap(([label, value]) => [
+        textNode("dt", label), textNode("dd", value)
+      ]));
+    }
+
+    function invalidateDraft() {
+      revision++;
+      draft = null;
+      element("masked-preview").hidden = true;
+      element("task-output").hidden = true;
+      element("delivery-controls").hidden = true;
+      element("masked-contact").textContent = "";
+      element("masked-note").textContent = "";
+      element("mask-stats").textContent = "";
+      element("result-facts").replaceChildren();
+      element("review-confirmed").checked = false;
+      element("send-approval").disabled = true;
+      element("run-task").disabled = false;
+      element("run-status").textContent = "";
+      element("delivery-status").textContent = "";
+    }
+
+    function selectTask(key) {
+      if (key !== selectedTask) {
+        invalidateDraft();
+        element("contact").value = "";
+        element("note").value = "";
+      }
+      selectedTask = key;
+      const task = tasks[key];
+      taskButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.task === key)));
+      element("note-label").textContent = task.label;
+      element("note-hint").textContent = task.hint;
+      element("note").placeholder = task.example.split("\n").slice(0, 2).join("\n");
+    }
+
+    function loadExample() {
+      invalidateDraft();
+      element("contact").value = "王小明 / 0912-345-678";
+      element("note").value = tasks[selectedTask].example;
+    }
+
+    function runTask(event) {
+      event.preventDefault();
+      invalidateDraft();
+      const note = element("note").value.trim();
+      if (!note) {
+        element("run-status").textContent = "請輸入任務資料，或先載入測試資料。";
+        element("note").focus();
+        return;
+      }
+
+      const current = revision;
+      const task = tasks[selectedTask];
+      const masked = maskInput(element("contact").value, note);
+      const masking = "遮罩 " + masked.names + " 個姓名、" + masked.phones + " 處手機";
+      element("masked-contact").textContent = masked.contact;
+      element("masked-note").textContent = masked.note;
+      element("mask-stats").textContent = masking + "。請人工複核自由文字。";
+      element("masked-preview").hidden = false;
+      element("run-task").disabled = true;
+      element("run-status").textContent = "已完成遮罩，正在模擬整理。";
+
+      setTimeout(() => {
+        if (current !== revision) return;
+        const result = task.summarize(masked);
+        draft = { title: task.title, summary: result.summary, masking };
+        setFacts(element("result-facts"), result.facts);
+        element("task-output").hidden = false;
+        element("delivery-controls").hidden = false;
+        element("run-task").disabled = false;
+        element("run-status").textContent = "整理完成。請先核對結果，再送交主管預覽。";
+      }, 260);
+    }
+
+    function refreshApprovalCounts() {
+      const archived = approvals.filter((approval) => approval.archived).length;
+      element("phone-status").textContent = "待核准 " + (approvals.length - archived) + " 件 · 已歸檔 " + archived + " 件";
+    }
+
+    function addApprovalCard(approval) {
+      const card = document.createElement("article");
+      card.className = "approval-card";
+      const heading = document.createElement("div");
+      heading.className = "approval-heading";
+      const stage = textNode("span", "待主管核准", "approval-stage");
+      heading.append(textNode("h3", "企業任務交付簽核卡片"), stage);
+      const title = textNode("p", approval.title, "approval-title");
+      const facts = document.createElement("dl");
+      facts.className = "result-facts";
+      setFacts(facts, [
+        ["摘要", approval.summary],
+        ["去識別化", approval.masking + "；員工已複核"],
+        ["執行人", executor]
+      ]);
+      const approve = textNode("button", "核准歸檔", "button primary");
+      approve.type = "button";
+      approve.addEventListener("click", () => {
+        if (approval.archived) return;
+        approval.archived = true;
+        card.classList.add("is-archived");
+        stage.textContent = "已核准歸檔";
+        approve.textContent = "已核准歸檔";
+        approve.disabled = true;
+        refreshApprovalCounts();
+      });
+      card.append(heading, title, facts, approve);
+      element("approval-empty").hidden = true;
+      element("approval-thread").prepend(card);
+      element("approval-thread").scrollTop = 0;
+      refreshApprovalCounts();
+    }
+
+    function submitApproval() {
+      if (!draft || !element("review-confirmed").checked) return;
+      const approval = { ...draft, archived: false };
+      approvals.push(approval);
+      draft = null;
+      element("review-confirmed").checked = false;
+      element("send-approval").disabled = true;
+      element("delivery-status").textContent = "已送至主管預覽，等待核准。";
+      addApprovalCard(approval);
+      if (matchMedia("(max-width: 900px)").matches) element("supervisor").scrollIntoView({ block: "start" });
+    }
+
+    taskButtons.forEach((button) => button.addEventListener("click", () => selectTask(button.dataset.task)));
+    element("employee-form").addEventListener("input", invalidateDraft);
+    element("employee-form").addEventListener("submit", runTask);
+    element("load-example").addEventListener("click", loadExample);
+    element("review-confirmed").addEventListener("change", (event) => {
+      element("send-approval").disabled = !draft || !event.target.checked;
+    });
+    element("send-approval").addEventListener("click", submitApproval);
+    selectTask("A");
+  </script>
+</body>
+</html>
