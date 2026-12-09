@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Anita微終端" />
+  <title>Anita 隨身微終端 · E-Ink Edition</title>
+  <style>
+    :root {
+      --bg-paper: #F4F3EE;
+      --bg-card: #FAF9F5;
+      --bg-muted: #E6E4DD;
+      --ink-black: #161615;
+      --ink-gray: #52514E;
+      --ink-light: #787670;
+      --accent-orange: #D9531E;
+      --border-w: 1.5px;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #DCDAD2;
+      color: var(--ink-black);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    /* 模擬掌上電紙書外殼與視口 */
+    .device-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      max-height: 852px;
+      margin: auto;
+      background-color: var(--bg-paper);
+      border: 2px solid var(--ink-black);
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 12px) 12px;
+      position: relative;
+      overflow: hidden;
+      transition: filter 0.12s ease;
+    }
+
+    /* E-Ink 全刷閃爍特效 */
+    .device-shell.eink-flashing {
+      filter: invert(1) contrast(1.4);
+    }
+
+    /* 頂部狀態列 */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 4px 6px 4px;
+      border-bottom: var(--border-w) solid var(--ink-black);
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .status-left, .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .eink-badge {
+      border: 1px solid var(--ink-black);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--bg-card);
+    }
+
+    .btn-refresh-mini {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+      border: none;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-refresh-mini:active {
+      opacity: 0.7;
+    }
+
+    /* 主內容區（單頁不捲動設計，必要時內部微調） */
+    .main-viewport {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* 第一區：時鐘倒數 ＋ 右側四宮格（復刻原圖頂部佈局） */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 8px;
+    }
+
+    .clock-box {
+      background: var(--bg-card);
+      border: var(--border-w) solid var(--ink-black);
+      border-radius: var(--radius-lg);
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .big-time {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-line {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--ink-gray);
+    }
+
+    .countdown-pills {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--ink-gray);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .countdown-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .countdown-num {
+      font-weight: 900;
+      background: var(--ink-black);
+      color: var(--bg-paper);
+      padding: 0 5px;
+      border-radius: 3px;
+    }
+
+    /* 右上 2x2 功能鍵 */
+    .quick-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tile-btn {
+      background: var(--bg-card);
+      border: var(--border-w) solid var(--ink-black);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px;
+      cursor: pointer;
+      text-align: center;
+      gap: 3px;
+    }
+
+    .tile-btn:active, .tile-btn.is-active {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+    }
+
+    .tile-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .tile-label {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .tile-sub {
+      font-size: 10px;
+      opacity: 0.8;
+      font-weight: 600;
+    }
+
+    /* 通用卡片框架 */
+    .eink-card {
+      background: var(--bg-card);
+      border: var(--border-w) solid var(--ink-black);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-btn {
+      background: var(--bg-paper);
+      border: 1.2px solid var(--ink-black);
+      border-radius: 99px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-black);
+      cursor: pointer;
+    }
+
+    .pill-btn:active, .pill-btn.dark {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+    }
+
+    /* 第二區：雙軌進度區（小說 / iPAS） */
+    .project-body {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .book-cover-box {
+      width: 56px;
+      height: 74px;
+      border: var(--border-w) solid var(--ink-black);
+      border-radius: 4px;
+      background: var(--ink-black);
+      color: var(--bg-paper);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px;
+      flex-shrink: 0;
+    }
+
+    .book-tag {
+      font-size: 9px;
+      border: 1px solid var(--bg-paper);
+      text-align: center;
+      border-radius: 2px;
+    }
+
+    .book-vertical-title {
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+    }
+
+    .project-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .project-name {
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-sub {
+      font-size: 11px;
+      color: var(--ink-gray);
+      margin: 2px 0 6px 0;
+      font-weight: 600;
+    }
+
+    .progress-track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar-bg {
+      flex: 1;
+      height: 10px;
+      border: 1.2px solid var(--ink-black);
+      border-radius: 99px;
+      background: var(--bg-paper);
+      overflow: hidden;
+      padding: 1px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--ink-black);
+      border-radius: 99px;
+      transition: width 0.2s ease;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .project-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--ink-gray);
+      font-weight: 700;
+    }
+
+    /* 第三區：每日雙語學習閃卡（日文 / iPAS） */
+    .flashcard-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .word-main {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      margin: 2px 0;
+    }
+
+    .word-reading {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-gray);
+      margin-bottom: 6px;
+    }
+
+    .word-meaning {
+      font-size: 14px;
+      font-weight: 800;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--ink-black);
+      margin-bottom: 7px;
+    }
+
+    .example-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.35;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .lang-tag {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .lang-tag.outline {
+      background: transparent;
+      color: var(--ink-black);
+      border: 1px solid var(--ink-black);
+    }
+
+    /* 底部 5 宮格導覽列（復刻原圖設定/AI/閱讀/壁牌/傳檔） */
+    .bottom-dock {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .dock-btn {
+      background: var(--bg-card);
+      border: var(--border-w) solid var(--ink-black);
+      border-radius: var(--radius-md);
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .dock-btn.active {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+    }
+
+    .dock-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .dock-text {
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* 底部實體機身裝飾列（復刻左下橘色實體圓鈕＋雙灰鍵） */
+    .hardware-chin {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px 2px 4px;
+    }
+
+    .orange-dot-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: var(--accent-orange);
+      border: 1.5px solid var(--ink-black);
+      cursor: pointer;
+    }
+
+    .orange-dot-btn:active {
+      transform: scale(0.92);
+    }
+
+    .chin-hint {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-gray);
+    }
+
+    .pill-hw-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-hw-btn {
+      width: 44px;
+      height: 16px;
+      border-radius: 99px;
+      background: #C9C7BE;
+      border: 1.2px solid var(--ink-black);
+      cursor: pointer;
+    }
+
+    .pill-hw-btn:active {
+      background: var(--ink-black);
+    }
+
+    /* 彈出式或分頁內部元件樣式 */
+    .list-item {
+      border: 1.2px solid var(--ink-black);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-paper);
+      cursor: pointer;
+    }
+
+    .list-item.playing {
+      background: var(--ink-black);
+      color: var(--bg-paper);
+    }
+
+    .memo-input {
+      width: 100%;
+      border: 1.5px solid var(--ink-black);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      padding: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink-black);
+      resize: none;
+      user-select: text;
+    }
+
+    .toast-bar {
+      position: fixed;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink-black);
+      color: var(--bg-paper);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 999;
+      display: none;
+      border: 1.5px solid var(--bg-paper);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-bar" id="toastBar">已刷新畫面</div>
+
+  <div class="device-shell" id="deviceShell">
+    <!-- 頂部狀態列 -->
+    <div class="status-bar">
+      <div class="status-left">
+        <span>✈ 離線就緒</span>
+        <span class="eink-badge">E-INK 單頁模式</span>
+      </div>
+      <div class="status-right">
+        <button class="btn-refresh-mini" onclick="triggerEinkRefresh()">全刷</button>
+        <span>100% 🔋</span>
+      </div>
+    </div>
+
+    <div class="main-viewport">
+      <!-- ==================== 主畫面（Home） ==================== -->
+      <div class="tab-pane active" id="pane-home">
+        <!-- 第一區：時鐘倒數 ＋ 2x2 快捷功能 -->
+        <div class="hero-grid">
+          <div class="clock-box">
+            <div>
+              <div class="big-time" id="clockTime">12:30</div>
+              <div class="date-line" id="clockDate">12/09 週三 · 銀髮大嬸 Anita</div>
+            </div>
+            <div class="countdown-pills">
+              <div class="countdown-row">
+                <span>退休轉換倒數</span>
+                <span class="countdown-num" id="cdRetire">-- 天</span>
+              </div>
+              <div class="countdown-row">
+                <span>2027 iPAS 初級</span>
+                <span class="countdown-num" id="cdIpas">-- 天</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-grid-2x2">
+            <div class="tile-btn" id="btnPomodoro" onclick="togglePomodoro()">
+              <div class="tile-icon">⏱</div>
+              <div class="tile-label" id="pomoTitle">15分專注</div>
+              <div class="tile-sub" id="pomoTimer">15:00</div>
+            </div>
+            <div class="tile-btn" id="btnTtsReader" onclick="toggleIpasAudio()">
+              <div class="tile-icon">🔊</div>
+              <div class="tile-label">法規朗讀</div>
+              <div class="tile-sub" id="ttsStatus">點擊聽重點</div>
+            </div>
+            <div class="tile-btn" onclick="switchTab('radio')">
+              <div class="tile-icon">📻</div>
+              <div class="tile-label">日文電台</div>
+              <div class="tile-sub">NHK / 財經</div>
+            </div>
+            <div class="tile-btn" onclick="switchTab('horse')">
+              <div class="tile-icon">🐎</div>
+              <div class="tile-label">北十字星</div>
+              <div class="tile-sub">賽程與筆記</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二區：雙軌進度（控夢小說 / iPAS 講義） -->
+        <div class="eink-card">
+          <div class="card-header">
+            <div class="card-title">📖 目前推進進度</div>
+            <div style="display:flex; gap:5px;">
+              <button class="pill-btn" onclick="toggleProjectTrack()">切換主線 ⇄</button>
+              <button class="pill-btn dark" onclick="advanceProject()">+5% 推進</button>
+            </div>
+          </div>
+          <div class="project-body">
+            <div class="book-cover-box" id="projCover">
+              <div class="book-tag" id="projTag">小說草稿</div>
+              <div class="book-vertical-title" id="projShort">控夢超能力</div>
+            </div>
+            <div class="project-info">
+              <div class="project-name" id="projTitle">CH-01 序幕與第一幕草稿</div>
+              <div class="project-sub" id="projSub">24歲行政職員 · 視覺化場景分鏡</div>
+              <div class="progress-track-row">
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" id="projBar" style="width: 35%;"></div>
+                </div>
+                <div class="progress-pct" id="projPct">35%</div>
+              </div>
+              <div class="project-footer">
+                <span id="projStats">已推進 35% · 累計 210 分鐘</span>
+                <span style="text-decoration:underline; cursor:pointer;" onclick="addFocus15Min()">+15分打卡</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第三區：每日雙語學習閃卡（日文單字 / iPAS 考點） -->
+        <div class="eink-card flashcard-area">
+          <div class="card-header">
+            <div class="card-title" id="cardDeckTitle">★ 每日日文單字</div>
+            <div class="card-controls">
+              <button class="pill-btn" onclick="toggleDeckMode()">切iPAS</button>
+              <button class="pill-btn" onclick="speakCurrentCard()">發音</button>
+              <button class="pill-btn" onclick="prevCard()">上一個</button>
+              <button class="pill-btn dark" onclick="nextCard()">下一個</button>
+            </div>
+          </div>
+          <div>
+            <div class="word-main" id="cardHead">競馬（けいば）</div>
+            <div class="word-reading" id="cardSub">[名詞] keiba · 賽馬運動</div>
+            <div class="word-meaning" id="cardMeaning">n. 賽馬；日本中央競馬會（JRA）賽事</div>
+            <div class="example-row">
+              <span class="lang-tag" id="exLang1">日文</span>
+              <span id="exText1">週末に東京競馬場でG1レースを観戦します。</span>
+            </div>
+            <div class="example-row">
+              <span class="lang-tag outline" id="exLang2">中文</span>
+              <span id="exText2">週末要去東京競馬場現場觀賞 G1 賽事。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 分頁 2：電台與背景音訊 ==================== -->
+      <div class="tab-pane" id="pane-radio">
+        <div class="eink-card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-header">
+              <div class="card-title">📻 隨身聽力與白噪音</div>
+              <button class="pill-btn dark" onclick="stopAllAudio()">停止並釋放資源</button>
+            </div>
+            <div style="font-size:11px; color:var(--ink-gray); margin-bottom:8px; font-weight:700;">
+              狀態：<span id="audioPlayerState">已停止（零耗電待機）</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;" id="radioList">
+              <div class="list-item" onclick="playStream('NHK ラジオ第1（日文聽力）', '[https://radio-stream.nhk.jp/hls/live/2023229/nhkradiruakr1/master.m3u8](https://radio-stream.nhk.jp/hls/live/2023229/nhkradiruakr1/master.m3u8)')">
+                <span>01. NHK ラジオ第1（日文新聞）</span>
+                <span>日語 / 聽力</span>
+              </div>
+              <div class="list-item" onclick="speakBatchIpas()">
+                <span>02. iPAS 核心名詞語音循環朗讀</span>
+                <span>考前 / 離線TTS</span>
+              </div>
+              <div class="list-item" onclick="speakBatchJp()">
+                <span>03. 每日日文單字與例句連續播放</span>
+                <span>日文 / 離線TTS</span>
+              </div>
+              <div class="list-item" onclick="playRainNoise()">
+                <span>04. 咖啡廳雨聲白噪音（寫作專注）</span>
+                <span>本機合成音</span>
+              </div>
+            </div>
+          </div>
+          <button class="pill-btn dark" style="width:100%; padding:8px; text-align:center;" onclick="switchTab('home')">
+            ← 返回主畫面（按「停止」可徹底釋放資源）
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 分頁 3：靈感速記本 ==================== -->
+      <div class="tab-pane" id="pane-memo">
+        <div class="eink-card" style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <div class="card-header" style="margin-bottom:0;">
+            <div class="card-title">✍️ 隨手靈感與 Threads 草稿</div>
+            <button class="pill-btn dark" onclick="saveMemoItem()">存入本機</button>
+          </div>
+          <select id="memoTag" style="border:1.5px solid var(--ink-black); border-radius:6px; padding:5px; background:var(--bg-paper); font-weight:800; font-size:12px;">
+            <option value="控夢小說">【控夢超能力】分鏡與對白靈感</option>
+            <option value="銀髮大嬸Threads">【銀髮大嬸 Anita】Threads / IG 貼文點子</option>
+            <option value="AI顧問">【小微企業 AI 顧問】流程痛點紀錄</option>
+            <option value="橘貓日常">【主子觀察】貓咪日常紀錄</option>
+          </select>
+          <textarea class="memo-input" id="memoInput" rows="3" placeholder="輸入剛想到的句子或點子，不需連網直接存在手機本機..."></textarea>
+          <div style="font-size:11px; font-weight:800;">最近儲存（點擊可複製）：</div>
+          <div id="memoList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 分頁 4：クロワデュノール 追蹤卡 ==================== -->
+      <div class="tab-pane" id="pane-horse">
+        <div class="eink-card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-header">
+              <div class="card-title">🐎 クロワデュノール（北十字星）</div>
+              <span class="eink-badge">愛駒檔案</span>
+            </div>
+            <div style="font-size:12px; line-height:1.5; font-weight:700; border-bottom:1px solid var(--ink-black); padding-bottom:8px; margin-bottom:8px;">
+              <div>父系：キタサンブラック（北部玄駒）</div>
+              <div>母系：ライジングクロス（Rising Cross）</div>
+              <div>馬主：サンデーレーシング · 練馬師：斉藤崇史</div>
+            </div>
+            <div style="font-size:12px; font-weight:800; margin-bottom:5px;">📌 追星與社群素材備忘：</div>
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
+              <div class="list-item"><span>✔ 馬券與玩偶周邊收藏清點</span><span>已歸檔</span></div>
+              <div class="list-item"><span>✔ 經典賽血統與步幅分析筆記</span><span>Threads 素材</span></div>
+              <div class="list-item"><span>✔ 府中東京競馬場現場觀戰回憶</span><span>2026 秋</span></div>
+            </div>
+          </div>
+          <button class="pill-btn dark" style="width:100%; padding:8px;" onclick="switchTab('home')">← 返回主畫面</button>
+        </div>
+      </div>
+
+      <!-- ==================== 分頁 5：設定與備份（傳檔） ==================== -->
+      <div class="tab-pane" id="pane-settings">
+        <div class="eink-card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="card-header" style="margin-bottom:0;">
+              <div class="card-title">⚙️ AI_OS 同步與本機備份</div>
+              <span class="eink-badge">零費用離線</span>
+            </div>
+            <div style="font-size:12px; line-height:1.45; color:var(--ink-gray); font-weight:600;">
+              所有打卡分鐘數、進度條與靈感筆記皆保存在 iPhone Safari 本機儲存空間。建議每週匯出一次備份檔存進 <b>AI-SSD</b>。
+            </div>
+            <button class="list-item" onclick="exportBackupJson()">
+              <span>📤 匯出本機紀錄（JSON 備份檔）</span>
+              <span>下載</span>
+            </button>
+            <button class="list-item" onclick="copyHandoffSummary()">
+              <span>📋 複製今日進度（交接給智慧 / AI_OS）</span>
+              <span>複製</span>
+            </button>
+            <button class="list-item" onclick="resetAllData()">
+              <span>⚠️ 重置所有本機測試數據</span>
+              <span>清除</span>
+            </button>
+          </div>
+          <div style="font-size:11px; text-align:center; font-weight:700; color:var(--ink-gray);">
+            iPhone 加入主畫面步驟：Safari 底部「分享」→「加入主畫面」
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部 5 宮格工具列（復刻原圖設定/AI/閱讀/壁紙/傳檔） -->
+    <div class="bottom-dock">
+      <div class="dock-btn active" id="dock-home" onclick="switchTab('home')">
+        <div class="dock-icon">📖</div>
+        <div class="dock-text">主終端</div>
+      </div>
+      <div class="dock-btn" id="dock-radio" onclick="switchTab('radio')">
+        <div class="dock-icon">📻</div>
+        <div class="dock-text">聽力</div>
+      </div>
+      <div class="dock-btn" id="dock-memo" onclick="switchTab('memo')">
+        <div class="dock-icon">✍️</div>
+        <div class="dock-text">速記</div>
+      </div>
+      <div class="dock-btn" id="dock-horse" onclick="switchTab('horse')">
+        <div class="dock-icon">🐎</div>
+        <div class="dock-text">愛駒</div>
+      </div>
+      <div class="dock-btn" id="dock-settings" onclick="switchTab('settings')">
+        <div class="dock-icon">☁️</div>
+        <div class="dock-text">備份</div>
+      </div>
+    </div>
+
+    <!-- 實體機身按鍵模擬列（復刻左下橘色實體圓鈕） -->
+    <div class="hardware-chin">
+      <button class="orange-dot-btn" title="橘色實體鍵：一鍵全刷＋回首頁" onclick="orangeButtonAction()"></button>
+      <div class="chin-hint">橘鍵：回首頁並 E-Ink 全刷</div>
+      <div class="pill-hw-group">
+        <button class="pill-hw-btn" title="上一張閃卡" onclick="prevCard()"></button>
+        <button class="pill-hw-btn" title="下一張閃卡" onclick="nextCard()"></button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgAudio"></audio>
+
+  <script>
+    // ==================== 資料庫（日文單字 ＋ iPAS 考點） ====================
+    const jpDeck = [
+      {
+        head: "競馬（けいば）",
+        sub: "[名詞] keiba · 賽馬",
+        meaning: "n. 賽馬；日本中央競馬會（JRA）賽事",
+        l1: "日文", t1: "週末に東京競馬場でG1レースを観戦します。",
+        l2: "中文", t2: "週末要去東京競馬場現場觀賞 G1 賽事。",
+        lang: "ja-JP"
+      },
+      {
+        head: "明晰夢（めいせきむ）",
+        sub: "[名詞] meisekimu · 清醒夢",
+        meaning: "n. 夢見自己正在做夢，並能控制夢境的狀態",
+        l1: "日文", t1: "彼女は四歳の頃から自分の夢を自由に操れる。",
+        l2: "中文", t2: "她從四歲起就能自由操控自己的夢境。",
+        lang: "ja-JP"
+      },
+      {
+        head: "業務改善（ぎょうむかいぜん）",
+        sub: "[名詞] gyoumu kaizen · 流程優化",
+        meaning: "n. 檢視並改善企業日常作業流程以提升效率",
+        l1: "日文", t1: "小規模企業の業務改善にAIツールを導入する。",
+        l2: "中文", t2: "為小型企業的業務改善導入 AI 工具。",
+        lang: "ja-JP"
+      },
+      {
+        head: "血統（けっとう）",
+        sub: "[名詞] kettou · 血統",
+        meaning: "n. 賽馬或動物的父系與母系遺傳譜系",
+        l1: "日文", t1: "キタサンブラックの血統を受け継ぐ注目馬だ。",
+        l2: "中文", t2: "這是繼承了北部玄駒血統的備受矚目賽駒。",
+        lang: "ja-JP"
+      },
+      {
+        head: "去識別化（きょしきべつか）",
+        sub: "[名詞] kyoshikibetsuka · 資料去識別化",
+        meaning: "n. 移除個人或機密識別資訊以確保資料安全",
+        l1: "日文", t1: "社内データをAIに入力する前に必ず去識別化する。",
+        l2: "中文", t2: "在將公司內部資料輸入 AI 前，務必先進行去識別化。",
+        lang: "ja-JP"
+      }
+    ];
+
+    const ipasDeck = [
+      {
+        head: "RAG（檢索增強生成）",
+        sub: "Retrieval-Augmented Generation",
+        meaning: "先從外部知識庫檢索正確資料，再交由 LLM 生成回答",
+        l1: "考點", t1: "可有效降低大型語言模型的「幻覺（Hallucination）」並免重新訓練。",
+        l2: "應用", t2: "如 NotebookLM 讀取指定講義回答問題，或企業客服查詢商品主檔。",
+        lang: "zh-TW"
+      },
+      {
+        head: "去識別化（De-identification）",
+        sub: "資料治理與隱私保護核心",
+        meaning: "透過遮罩、假名化或泛化處理，使資料無法直接或間接識別個人",
+        l1: "考點", t1: "企業使用公有雲生成式 AI 前，針對客戶個資與營業秘密的必要防護。",
+        l2: "實務", t2: "匯入營運報表測試前，先將客戶姓名、統編與真實金額替換為代號。",
+        lang: "zh-TW"
+      },
+      {
+        head: "監督式學習 vs 非監督式學習",
+        sub: "機器學習基礎分類",
+        meaning: "監督式需要「已標註答案（Label）」的資料；非監督式則無標籤",
+        l1: "考點", t1: "銷售額預測（迴歸）、垃圾郵件分類屬於「監督式學習」。",
+        l2: "對比", t2: "客戶消費行為分群（Clustering）屬於「非監督式學習」。",
+        lang: "zh-TW"
+      },
+      {
+        head: "Prompt Engineering（提示工程）",
+        sub: "Zero-shot / Few-shot / CoT",
+        meaning: "透過結構化指令引導模型輸出穩定且符合格式的結果",
+        l1: "考點", t1: "思維鏈（Chain-of-Thought, CoT）要求模型「逐步推理」以提升邏輯準確率。",
+        l2: "實務", t2: "明確定義角色、任務邊界、輸入格式與輸出範例（Few-shot）。",
+        lang: "zh-TW"
+      }
+    ];
+
+    // ==================== 狀態管理 ====================
+    const STORAGE_KEY = "anita_eink_terminal_v1";
+    let state = {
+      trackIndex: 0, // 0: 小說, 1: iPAS
+      projects: [
+        {
+          tag: "小說草稿",
+          short: "控夢超能力",
+          title: "CH-01 序幕與第一幕草稿",
+          sub: "24歲行政職員 · 視覺化場景分鏡",
+          pct: 35,
+          mins: 210
+        },
+        {
+          tag: "證照備考",
+          short: "iPAS初級",
+          title: "116年 iPAS 核心講義與題庫",
+          sub: "科目一：人工智慧基礎概論",
+          pct: 25,
+          mins: 150
+        }
+      ],
+      deckMode: "jp", // 'jp' or 'ipas'
+      cardIndex: 0,
+      memos: [
+        { tag: "銀髮大嬸Threads", text: "56歲自學 AI 不當工程師，只做能幫自己省下兩小時的微工具。", time: "12/09 09:15" }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state = { ...state, ...JSON.parse(saved) };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==================== 時鐘與倒數計算 ====================
+    function updateClockAndCountdowns() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clockTime").textContent = `${hh}:${mm}`;
+
+      const days = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      const mo = String(now.getMonth() + 1).padStart(2, "0");
+      const da = String(now.getDate()).padStart(2, "0");
+      document.getElementById("clockDate").textContent = `${mo}/${da} ${days[now.getDay()]} · 銀髮大嬸 Anita`;
+
+      // 退休目標：2026-12-31
+      const retireDate = new Date("2026-12-31T23:59:59");
+      const diffRetire = Math.max(0, Math.ceil((retireDate - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById("cdRetire").textContent = `${diffRetire} 天`;
+
+      // 116年(2027) iPAS 初級第一梯次預估：2027-03-20
+      const ipasDate = new Date("2027-03-20T09:00:00");
+      const diffIpas = Math.max(0, Math.ceil((ipasDate - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById("cdIpas").textContent = `${diffIpas} 天`;
+    }
+
+    // ==================== 畫面渲染 ====================
+    function renderProject() {
+      const p = state.projects[state.trackIndex];
+      document.getElementById("projTag").textContent = p.tag;
+      document.getElementById("projShort").textContent = p.short;
+      document.getElementById("projTitle").textContent = p.title;
+      document.getElementById("projSub").textContent = p.sub;
+      document.getElementById("projBar").style.width = `${p.pct}%`;
+      document.getElementById("projPct").textContent = `${p.pct}%`;
+      document.getElementById("projStats").textContent = `已推進 ${p.pct}% · 累計 ${p.mins} 分鐘`;
+    }
+
+    function renderCard() {
+      const deck = state.deckMode === "jp" ? jpDeck : ipasDeck;
+      const idx = state.cardIndex % deck.length;
+      const item = deck[idx];
+
+      document.getElementById("cardDeckTitle").textContent =
+        state.deckMode === "jp" ? `★ 每日日文單字 (${idx + 1}/${deck.length})` : `★ iPAS 核心考點 (${idx + 1}/${deck.length})`;
+      document.getElementById("cardHead").textContent = item.head;
+      document.getElementById("cardSub").textContent = item.sub;
+      document.getElementById("cardMeaning").textContent = item.meaning;
+      document.getElementById("exLang1").textContent = item.l1;
+      document.getElementById("exText1").textContent = item.t1;
+      document.getElementById("exLang2").textContent = item.l2;
+      document.getElementById("exText2").textContent = item.t2;
+    }
+
+    function renderMemos() {
+      const box = document.getElementById("memoList");
+      box.innerHTML = "";
+      state.memos.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.style.flexDirection = "column";
+        div.style.alignItems = "flex-start";
+        div.style.gap = "3px";
+        div.innerHTML = `<div style="font-size:10px; opacity:0.75;">[${m.tag}] · ${m.time}</div><div>${m.text}</div>`;
+        div.onclick = () => {
+          navigator.clipboard?.writeText(m.text);
+          showToast("已複製筆記內容");
+        };
+        box.appendChild(div);
+      });
+    }
+
+    // ==================== 互動操作 ====================
+    function triggerEinkRefresh() {
+      const shell = document.getElementById("deviceShell");
+      shell.classList.add("eink-flashing");
+      setTimeout(() => {
+        shell.classList.remove("eink-flashing");
+        showToast("E-Ink 畫面已全刷消除殘影");
+      }, 160);
+    }
+
+    function orangeButtonAction() {
+      switchTab("home");
+      triggerEinkRefresh();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-pane").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".dock-btn").forEach((el) => el.classList.remove("active"));
+      document.getElementById(`pane-${tabName}`).classList.add("active");
+      document.getElementById(`dock-${tabName}`).classList.add("active");
+    }
+
+    function toggleProjectTrack() {
+      state.trackIndex = state.trackIndex === 0 ? 1 : 0;
+      saveState();
+      renderProject();
+    }
+
+    function advanceProject() {
+      const p = state.projects[state.trackIndex];
+      p.pct = p.pct >= 100 ? 10 : p.pct + 5;
+      p.mins += 15;
+      saveState();
+      renderProject();
+      showToast(`已推進 ${p.short} 至 ${p.pct}%`);
+    }
+
+    function addFocus15Min() {
+      const p = state.projects[state.trackIndex];
+      p.mins += 15;
+      saveState();
+      renderProject();
+      showToast(`${p.short} 累計 +15 分鐘`);
+    }
+
+    function toggleDeckMode() {
+      state.deckMode = state.deckMode === "jp" ? "ipas" : "jp";
+      state.cardIndex = 0;
+      saveState();
+      renderCard();
+    }
+
+    function nextCard() {
+      const deck = state.deckMode === "jp" ? jpDeck : ipasDeck;
+      state.cardIndex = (state.cardIndex + 1) % deck.length;
+      saveState();
+      renderCard();
+    }
+
+    function prevCard() {
+      const deck = state.deckMode === "jp" ? jpDeck : ipasDeck;
+      state.cardIndex = (state.cardIndex - 1 + deck.length) % deck.length;
+      saveState();
+      renderCard();
+    }
+
+    // ==================== 語音與番茄鐘 ====================
+    function speakCurrentCard() {
+      if (!("speechSynthesis" in window)) {
+        showToast("此瀏覽器不支援語音朗讀");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const deck = state.deckMode === "jp" ? jpDeck : ipasDeck;
+      const item = deck[state.cardIndex % deck.length];
+      const utter = new SpeechSynthesisUtterance(
+        state.deckMode === "jp" ? `${item.head.split("（")[0]}。${item.t1}` : `${item.head}。${item.meaning}。${item.t1}`
+      );
+      utter.lang = item.lang;
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+      showToast("正在朗讀當前閃卡...");
+    }
+
+    let isIpasReading = false;
+    function toggleIpasAudio() {
+      const btn = document.getElementById("btnTtsReader");
+      const status = document.getElementById("ttsStatus");
+      if (isIpasReading) {
+        window.speechSynthesis?.cancel();
+        isIpasReading = false;
+        btn.classList.remove("is-active");
+        status.textContent = "已停止釋放";
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        showToast("不支援語音朗讀");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const text = ipasDeck.map((d, i) => `第${i + 1}題，${d.head}。${d.meaning}。${d.t1}`).join("。");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-TW";
+      utter.rate = 0.95;
+      utter.onend = () => {
+        isIpasReading = false;
+        btn.classList.remove("is-active");
+        status.textContent = "朗讀完畢";
+      };
+      window.speechSynthesis.speak(utter);
+      isIpasReading = true;
+      btn.classList.add("is-active");
+      status.textContent = "朗讀中(點停止)";
+      showToast("開始朗讀 iPAS 核心考點");
+    }
+
+    function speakBatchIpas() {
+      switchTab("home");
+      if (!isIpasReading) toggleIpasAudio();
+    }
+
+    function speakBatchJp() {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const text = jpDeck.map((d) => `${d.head.split("（")[0]}。${d.t1}`).join("。");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      utter.rate = 0.9;
+      window.speechSynthesis.speak(utter);
+      document.getElementById("audioPlayerState").textContent = "正在播放：每日日文單字連續朗讀";
+    }
+
+    let audioCtx = null;
+    let noiseNode = null;
+    function playRainNoise() {
+      stopAllAudio();
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = output[i];
+          output[i] *= 0.25;
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = noiseBuffer;
+        noiseNode.loop = true;
+        noiseNode.connect(audioCtx.destination);
+        noiseNode.start(0);
+        document.getElementById("audioPlayerState").textContent = "播放中：咖啡廳低頻雨聲白噪音";
+        showToast("已開啟寫作白噪音");
+      } catch (e) {
+        showToast("請先點擊畫面再開啟音訊");
+      }
+    }
+
+    function playStream(name, url) {
+      stopAllAudio();
+      const audio = document.getElementById("bgAudio");
+      audio.src = url;
+      audio.play().then(() => {
+        document.getElementById("audioPlayerState").textContent = `播放中：${name}`;
+      }).catch(() => {
+        document.getElementById("audioPlayerState").textContent = "串流連線受限，可改用離線 TTS 朗讀";
+      });
+    }
+
+    function stopAllAudio() {
+      window.speechSynthesis?.cancel();
+      isIpasReading = false;
+      document.getElementById("btnTtsReader")?.classList.remove("is-active");
+      document.getElementById("ttsStatus").textContent = "點擊聽重點";
+
+      const audio = document.getElementById("bgAudio");
+      audio.pause();
+      audio.src = "";
+
+      if (noiseNode) {
+        try { noiseNode.stop(); } catch (e) {}
+        noiseNode = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch (e) {}
+        audioCtx = null;
+      }
+      document.getElementById("audioPlayerState").textContent = "已停止（資源已釋放）";
+      showToast("已徹底停止音訊並釋放資源");
+    }
+
+    // 15 分鐘番茄鐘
+    let pomoSeconds = 15 * 60;
+    let pomoInterval = null;
+    function togglePomodoro() {
+      const btn = document.getElementById("btnPomodoro");
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.classList.remove("is-active");
+        document.getElementById("pomoTitle").textContent = "15分專注";
+        return;
+      }
+      btn.classList.add("is-active");
+      document.getElementById("pomoTitle").textContent = "專注計時中";
+      pomoInterval = setInterval(() => {
+        pomoSeconds--;
+        if (pomoSeconds <= 0) {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          pomoSeconds = 15 * 60;
+          btn.classList.remove("is-active");
+          addFocus15Min();
+          showToast("15 分鐘專注完成！已自動打卡");
+        }
+        const m = String(Math.floor(pomoSeconds / 60)).padStart(2, "0");
+        const s = String(pomoSeconds % 60).padStart(2, "0");
+        document.getElementById("pomoTimer").textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    // ==================== 靈感速記與備份 ====================
+    function saveMemoItem() {
+      const input = document.getElementById("memoInput");
+      const tag = document.getElementById("memoTag").value;
+      const text = input.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const timeStr = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      state.memos.unshift({ tag, text, time: timeStr });
+      input.value = "";
+      saveState();
+      renderMemos();
+      showToast("靈感已存入本機");
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `anita_eink_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("已下載 JSON 備份檔");
+    }
+
+    function copyHandoffSummary() {
+      const p0 = state.projects[0];
+      const p1 = state.projects[1];
+      const summary = `[Anita 隨身微終端進度回報]
+- 控夢超能力進度：${p0.pct}%（累計 ${p0.mins} 分鐘）
+- iPAS 初級備考進度：${p1.pct}%（累計 ${p1.mins} 分鐘）
+- 本機靈感速記則數：${state.memos.length} 則`;
+      navigator.clipboard?.writeText(summary);
+      showToast("已複製進度摘要，可直接貼給智慧");
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBar");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 1800);
+    }
+
+    // 初始化
+    loadState();
+    updateClockAndCountdowns();
+    setInterval(updateClockAndCountdowns, 15000);
+    renderProject();
+    renderCard();
+    renderMemos();
+  </script>
+</body>
+</html>
