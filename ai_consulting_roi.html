@@ -33,7 +33,7 @@
     :focus-visible { outline: 3px solid var(--clay-ink); outline-offset: 3px; }
 
     .page {
-      width: min(100% - 48px, 1120px);
+      width: min(100% - 48px, 1220px);
       margin: auto;
       padding-bottom: 48px;
     }
@@ -101,10 +101,12 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+      grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
       gap: 18px;
-      align-items: stretch;
+      align-items: start;
     }
+
+    .results-column { display: grid; gap: 18px; min-width: 0; }
 
     .panel {
       min-width: 0;
@@ -176,6 +178,141 @@
 
     .field small { font-weight: 400; color: var(--muted); font-size: 12px; }
     .form-status { color: var(--clay-ink); font-size: 13px; margin-top: 9px; }
+
+    .business-panel { container-type: inline-size; }
+
+    .subheading {
+      margin-top: 19px;
+      color: var(--pine);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .work-options {
+      margin: 13px 0 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .work-options legend { color: var(--pine); font-size: 14px; font-weight: 750; }
+    .choice-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
+    .choice-list label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 8px;
+      color: var(--pine);
+      background: var(--paper);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-list label:has(input:checked) { border-color: var(--pine); background: var(--olive-surface); }
+    .choice-list input { margin: 0; flex: 0 0 auto; accent-color: var(--pine); }
+
+    .work-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 10px;
+      color: var(--pine);
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: left;
+    }
+
+    .work-table :is(th, td) {
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    .work-table thead th { background: var(--paper); font-weight: 800; text-align: center; }
+    .work-table thead th:first-child { border-radius: 7px 0 0 0; text-align: left; }
+    .work-table thead th:last-child { border-radius: 0 7px 0 0; }
+    .work-table th:first-child { width: 15%; }
+    .work-table .salary-col { width: 20%; }
+
+    .work-table input {
+      width: 100%;
+      min-width: 0;
+      min-height: 43px;
+      padding: 5px 4px;
+      border: 1px solid #B5B8AC;
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .work-table input::-webkit-inner-spin-button { appearance: none; }
+    .work-table input[type="number"] { appearance: textfield; }
+    .work-table td output { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .work-table td.derived { text-align: right; }
+    .compact-label { display: none; }
+    .task-totals {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .task-total {
+      display: grid;
+      align-content: start;
+      gap: 3px;
+      min-width: 0;
+      padding: 8px;
+      border-radius: 7px;
+      background: var(--olive-surface);
+      color: var(--pine);
+      font-size: 12px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .task-total output { font-size: 17px; font-variant-numeric: tabular-nums; }
+    .form-help { margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .cost-fields { margin-top: 10px; }
+
+    @container (max-width: 490px) {
+      .work-table, .work-table tbody { display: block; }
+      .work-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .work-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 8px;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .work-table tbody :is(th, td) { min-width: 0; padding: 0; border: 0; }
+      .work-table tbody th:first-child { grid-column: 1 / -1; width: auto; font-size: 14px; }
+      .work-table tbody td { grid-column: span 2; }
+      .work-table tbody td.derived {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2px 5px;
+        grid-column: span 3;
+        text-align: left;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
+      }
+      .compact-label { display: inline-block; margin-bottom: 3px; font-weight: 650; }
+      .work-table td.derived .compact-label { margin: 0; }
+    }
 
     .dashboard { border-top: 4px solid var(--pine); }
 
@@ -297,7 +434,7 @@
       .brand, .text-link { font-size: 13px; }
       .hero { display: block; padding: 24px 0 18px; }
       .privacy { display: block; margin-top: 10px; font-size: 13px; }
-      .workspace { gap: 12px; }
+      .workspace, .results-column { gap: 12px; }
       .panel { border-radius: 13px; }
       .fields { gap: 10px 8px; }
       .check-row { font-size: 14px; }
@@ -321,113 +458,154 @@
       <div class="hero">
         <div>
           <h1>AI 導入效益試算</h1>
-          <p>用現有工時與月費預算，評估五人以下團隊是否適合先試跑兩週。</p>
+          <p>把例行工作拆開估算，找出五人以下團隊最適合先試跑的業務。</p>
         </div>
         <span class="privacy">瀏覽器即時計算 · 資料不儲存、不上傳</span>
       </div>
 
       <div class="workspace">
-        <section class="panel" aria-labelledby="inputs-title">
+        <section class="panel business-panel" aria-labelledby="inputs-title">
           <h2 id="inputs-title">企業現況</h2>
           <p class="panel-description">輸入實際數字，或選擇一組脫敏範例。</p>
           <div class="examples" aria-label="脫敏範例">
-            <button type="button" class="example-button" data-example="cafe" aria-pressed="false">3 人烘焙／咖啡店</button>
-            <button type="button" class="example-button" data-example="trade" aria-pressed="false">4 人貿易／電商</button>
-            <button type="button" class="example-button" data-example="studio" aria-pressed="false">2 人美業／工作室</button>
+            <button type="button" class="example-button" data-example="food" aria-pressed="false">餐飲服務（3 人店）</button>
+            <button type="button" class="example-button" data-example="trade" aria-pressed="false">買賣批發／電商（4 人團隊）</button>
+            <button type="button" class="example-button" data-example="engineering" aria-pressed="false">工程／專業服務（4 人團隊）</button>
           </div>
-          <form id="business-form" class="fields" autocomplete="off">
-            <label class="field">
-              產業別
-              <select id="industry" name="industry">
-                <option value="general">通用／未指定</option>
-                <option value="cafe">烘焙／咖啡店</option>
-                <option value="trade">貿易／電商</option>
-                <option value="studio">美業／工作室</option>
-                <option value="service">專業服務／其他</option>
-              </select>
-            </label>
-            <label class="field">
-              員工總人數
-              <select id="employees" name="employees">
-                <option value="1">1 人</option>
-                <option value="2">2 人</option>
-                <option value="3">3 人</option>
-                <option value="4">4 人</option>
-                <option value="5">5 人</option>
-              </select>
-            </label>
-            <label class="field">
-              平均時薪（NT$）
-              <input id="wage" name="wage" type="number" value="220" min="0" step="any" inputmode="decimal" required>
-            </label>
-            <label class="field">
-              AI 工具月費（NT$）
-              <input id="budget" name="budget" type="number" value="1500" min="0" step="any" inputmode="decimal" required>
-            </label>
-            <label class="field wide">
-              全團隊每週重複工作（小時）
-              <input id="hours" name="hours" type="number" min="0" max="840" step="any" inputmode="decimal" placeholder="輸入每週總工時" aria-describedby="hours-note form-status" required>
-              <small id="hours-note">將行政、客服、對帳、排班與文案等可重複工作加總。</small>
-            </label>
+          <form id="business-form" autocomplete="off">
+            <div class="fields">
+              <label class="field">
+                產業別
+                <select id="industry" name="industry">
+                  <option value="food">餐飲服務</option>
+                  <option value="trade">買賣批發（電商）</option>
+                  <option value="engineering">工程業</option>
+                  <option value="professional">專業服務</option>
+                  <option value="beauty">美業</option>
+                </select>
+              </label>
+              <label class="field">
+                員工總人數
+                <select id="employees" name="employees">
+                  <option value="1">1 人</option>
+                  <option value="2">2 人</option>
+                  <option value="3" selected>3 人</option>
+                  <option value="4">4 人</option>
+                  <option value="5">5 人</option>
+                </select>
+              </label>
+            </div>
+
+            <fieldset class="work-options">
+              <legend>每月營業／工作天數</legend>
+              <div class="choice-list">
+                <label><input type="radio" name="workdays" value="22" checked>22 天（週休二日）</label>
+                <label><input type="radio" name="workdays" value="26">26 天（排班制）</label>
+              </div>
+            </fieldset>
+
+            <h3 id="tasks-title" class="subheading">業務項目明細</h3>
+            <table class="work-table" role="table" aria-labelledby="tasks-title" aria-describedby="tasks-note">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">業務項目</th>
+                  <th scope="col" role="columnheader">參與人數</th>
+                  <th scope="col" role="columnheader" class="salary-col">平均月薪（NT$）</th>
+                  <th scope="col" role="columnheader">每人每日時數</th>
+                  <th scope="col" role="columnheader">時薪（NT$）</th>
+                  <th scope="col" role="columnheader">每月總工時</th>
+                </tr>
+              </thead>
+              <tbody id="task-body" role="rowgroup"></tbody>
+            </table>
+            <div class="task-totals">
+              <label class="task-total" for="total-people">總計投入人力<output id="total-people">—</output></label>
+              <label class="task-total" for="weighted-wage">全團隊加權平均時薪<output id="weighted-wage">—</output></label>
+              <label class="task-total" for="total-hours">全團隊每月重複工時<output id="total-hours">—</output></label>
+            </div>
+            <p class="form-help" id="tasks-note">時薪按月薪 ÷ 240 換算，再依各業務工時加權。投入人力為各列人數加總，同一人參與多項業務會重複計入。</p>
+
+            <h3 class="subheading">訂閱與一次性投入</h3>
+            <fieldset class="work-options">
+              <legend>AI 訂閱方案</legend>
+              <div class="choice-list">
+                <label><input type="radio" name="plan" value="free">免費訂閱（NT$0／月）</label>
+                <label><input type="radio" name="plan" value="paid" checked>一般付費訂閱</label>
+              </div>
+            </fieldset>
+            <div class="fields cost-fields">
+              <label class="field" id="monthly-field">
+                自訂月費（NT$）
+                <input id="budget" name="budget" type="number" value="1500" min="0" step="0.01" inputmode="decimal" required>
+              </label>
+              <label class="field">
+                一次性初期設備／建置估算（NT$）
+                <input id="capex" name="capex" type="number" value="0" min="0" step="0.01" inputmode="decimal" required>
+              </label>
+            </div>
           </form>
           <p id="form-status" class="form-status" aria-live="polite" hidden></p>
         </section>
 
-        <section class="panel dashboard" aria-labelledby="dashboard-title">
-          <h2 id="dashboard-title">即時效益</h2>
-          <p class="panel-description">以 45% 自動化替代率試算。</p>
-          <div class="metrics" aria-label="效益估算">
-            <div class="metric"><label for="saved-hours" class="metric-label">每月可釋放工時</label><output id="saved-hours">—</output></div>
-            <div class="metric"><label for="labor-value" class="metric-label">每月等效人事節省</label><output id="labor-value">—</output></div>
-            <div class="metric"><label for="annual-net" class="metric-label">年度淨效益</label><output id="annual-net">—</output></div>
-            <div class="metric"><label for="payback" class="metric-label">首月費用回本期</label><output id="payback">—</output></div>
-          </div>
+        <div class="results-column">
+          <section class="panel dashboard" aria-labelledby="dashboard-title">
+            <h2 id="dashboard-title">即時效益</h2>
+            <p class="panel-description">以 45% 自動化替代率試算。</p>
+            <div class="metrics" aria-label="效益估算">
+              <div class="metric"><label for="saved-hours" class="metric-label">每月可釋放工時</label><output id="saved-hours">—</output></div>
+              <div class="metric"><label for="labor-value" class="metric-label">每月等效人事節省</label><output id="labor-value">—</output></div>
+              <div class="metric"><label for="annual-net" class="metric-label">首年淨效益</label><output id="annual-net">—</output></div>
+              <div class="metric"><label for="payback" class="metric-label">總投入回本天數</label><output id="payback">—</output></div>
+            </div>
 
-          <figure class="chart" aria-label="每月人工耗時與省下工時的比較">
-            <figcaption>導入前與導入後工時對比</figcaption>
-            <div class="chart-row"><span>導入前人工耗時</span><strong id="before-label">—</strong></div>
-            <svg viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-              <rect class="chart-track" width="1000" height="12"/>
-              <rect id="before-bar" class="baseline-fill" width="0" height="12"/>
-            </svg>
-            <div class="chart-row"><span>導入後省下工時</span><strong id="saved-label">—</strong></div>
-            <svg viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-              <rect class="chart-track" width="1000" height="12"/>
-              <rect id="saved-bar" class="released-fill" width="0" height="12"/>
-            </svg>
-          </figure>
-          <details class="method">
-            <summary>查看計算方式</summary>
-            <p>每月按 52 週 ÷ 12 換算。節省工時乘上平均時薪為等效人事節省，扣除 12 個月的訂閱費後得到年度淨效益。等效節省代表可重新分配的工時價值。</p>
-            <p>回本期估算首月月費由每日平均工時價值覆蓋的天數，無法覆蓋每月訂閱費時顯示未達回本。試算未計一次性導入及訓練成本，應以兩週試跑記錄的結果複核。</p>
-          </details>
-        </section>
+            <figure class="chart" aria-label="每月人工耗時與省下工時的比較">
+              <figcaption>導入前與導入後工時對比</figcaption>
+              <div class="chart-row"><span>導入前人工耗時</span><strong id="before-label">—</strong></div>
+              <svg viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <rect class="chart-track" width="1000" height="12"/>
+                <rect id="before-bar" class="baseline-fill" width="0" height="12"/>
+              </svg>
+              <div class="chart-row"><span>導入後省下工時</span><strong id="saved-label">—</strong></div>
+              <svg viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <rect class="chart-track" width="1000" height="12"/>
+                <rect id="saved-bar" class="released-fill" width="0" height="12"/>
+              </svg>
+            </figure>
+            <details class="method">
+              <summary>查看計算方式</summary>
+              <p>各項月工時＝人數 × 每人每日時數 × 月工作天數。月工時 × 時薪 × 45% 後逐項加總，得到每月等效人事節省。</p>
+              <p>首年淨效益＝12 ×（每月等效人事節省 − 訂閱月費）− 一次性設備／建置費。等效節省代表可重新分配的工時價值。</p>
+              <p>回本以日曆天估算，假設每月月初支付訂閱費，並將每月節省平均攤到 365 ÷ 12 天。累積節省覆蓋初期費用和已付月費時視為回本。</p>
+            </details>
+          </section>
 
-        <section class="panel" aria-labelledby="readiness-title">
-          <h2 id="readiness-title">五維度導入準備度</h2>
-          <fieldset class="checklist" id="readiness">
-            <legend>確認符合的項目</legend>
-            <label class="check-row"><input type="checkbox" name="pain">有明確、反覆發生的工作痛點</label>
-            <label class="check-row"><input type="checkbox" name="digital">原始資料已數位化</label>
-            <label class="check-row"><input type="checkbox" name="privacy">客戶個資可以先去識別化</label>
-            <label class="check-row"><input type="checkbox" name="practice">團隊願意每天花 15 分鐘練習</label>
-            <label class="check-row"><input type="checkbox" name="pilot">接受用一項工具先試跑兩週</label>
-          </fieldset>
-          <div class="diagnosis" id="diagnosis" aria-live="polite">
-            <strong id="diagnosis-title"></strong>
-            <p id="diagnosis-detail"></p>
-          </div>
-        </section>
+          <section class="panel" aria-labelledby="readiness-title">
+            <h2 id="readiness-title">五維度導入準備度</h2>
+            <fieldset class="checklist" id="readiness">
+              <legend>確認符合的項目</legend>
+              <label class="check-row"><input type="checkbox" name="pain">有明確、反覆發生的工作痛點</label>
+              <label class="check-row"><input type="checkbox" name="digital">原始資料已數位化</label>
+              <label class="check-row"><input type="checkbox" name="privacy">客戶個資可以先去識別化</label>
+              <label class="check-row"><input type="checkbox" name="practice">團隊願意每天花 15 分鐘練習</label>
+              <label class="check-row"><input type="checkbox" name="pilot">接受用一項工具先試跑兩週</label>
+            </fieldset>
+            <div class="diagnosis" id="diagnosis" aria-live="polite">
+              <strong id="diagnosis-title"></strong>
+              <p id="diagnosis-detail"></p>
+            </div>
+          </section>
 
-        <section class="panel summary-panel" aria-labelledby="summary-title">
-          <h2 id="summary-title">給老闆的診斷摘要</h2>
-          <p class="panel-description">可把試算、健檢結果與兩個免寫程式場景複製到 LINE 或 Email。</p>
-          <ol class="scenarios" id="scenarios"></ol>
-          <p class="security-note"><strong>資安提醒</strong>　先移除姓名、聯絡方式、地址及金流帳號，改用代號或合成資料。對外發送與金額確認保留人工覆核。</p>
-          <button class="copy-button" id="copy-summary" type="button" disabled>複製診斷建議書文字</button>
-          <p class="copy-status" id="copy-status" role="status" hidden></p>
-          <textarea class="copy-preview" id="copy-preview" aria-label="可手動複製的診斷建議書" readonly hidden></textarea>
-        </section>
+          <section class="panel summary-panel" aria-labelledby="summary-title">
+            <h2 id="summary-title">給老闆的診斷摘要</h2>
+            <p class="panel-description">針對每月最耗時的兩項業務提出建議，可複製到 LINE 或 Email。</p>
+            <p id="scenarios-empty" class="form-help">輸入業務明細後，這裡會依每月工時排序。</p>
+            <ol class="scenarios" id="scenarios" hidden></ol>
+            <p class="security-note"><strong>資安提醒</strong>　先移除姓名、聯絡方式、地址及金流帳號，改用代號或合成資料。對外發送與金額確認保留人工覆核。</p>
+            <button class="copy-button" id="copy-summary" type="button" disabled>複製診斷建議書文字</button>
+            <p class="copy-status" id="copy-status" role="status" hidden></p>
+            <textarea class="copy-preview" id="copy-preview" aria-label="可手動複製的診斷建議書" readonly hidden></textarea>
+          </section>
+        </div>
       </div>
       <noscript><p>請啟用 JavaScript，以便在瀏覽器內試算。</p></noscript>
     </main>
@@ -437,36 +615,38 @@
     "use strict";
 
     const substitutionRate = 0.45;
-    const weeksPerMonth = 52 / 12;
-    const daysPerMonth = 365 / 12;
-    const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 });
+    const salaryHours = 240;
+    const calendarDaysPerMonth = 365 / 12;
+    const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
     const dollars = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
     const element = (id) => document.getElementById(id);
 
-    const examples = {
-      cafe: { employees: 3, hours: 12, wage: 220, budget: 1500 },
-      trade: { employees: 4, hours: 20, wage: 260, budget: 1800 },
-      studio: { employees: 2, hours: 8, wage: 220, budget: 1200 }
-    };
-
-    const genericScenarios = [
-      ["客服常見問題回覆", "用既有文件整理常見問答，請 AI 產出回覆草稿，店主核對價格與政策後再送出。"],
-      ["每週行政摘要", "把代號化的事項放進試算表，請 AI 整理待辦與截止日，承辦人核對後派工。"]
+    const tasks = [
+      { name: "財務對帳", suggestion: "用試算表比對代號與金額，請 AI 整理差異清單，再由會計逐筆覆核。" },
+      { name: "業務開發", suggestion: "用公開產業資訊與匿名客群資料整理名單方向，請 AI 起草開發訊息，由業務確認後再聯繫。" },
+      { name: "進出貨管理", suggestion: "用表單記錄品項代號與數量，請 AI 整理缺貨或異常摘要，由人員核對實際庫存。" },
+      { name: "訂單處理", suggestion: "用既有訂單欄位建立標準表單，請 AI 整理缺漏和交期草稿，由承辦人確認後送出。" },
+      { name: "客戶服務", suggestion: "用既有問答、營業資訊與服務規則建立回覆草稿，保留人工核對與發送。" },
+      { name: "社群行銷", suggestion: "以公開商品或服務資訊生成貼文初稿，由負責人確認活動條件、用詞與上架時間。" }
     ];
 
-    const industryScenarios = {
-      cafe: [
-        ["訂單與營業資訊回覆", "用常見問題與品項清單生成回覆草稿，店主確認庫存、過敏原與取貨時間。"],
-        ["排班與交班提醒", "用代號化的班表整理缺班及交班事項，由店主確認後通知同仁。"]
-      ],
-      trade: [
-        ["訂單客服草稿", "用商品主檔與退換貨規則草擬回覆，出貨、庫存與退費承諾由人員確認。"],
-        ["對帳差異待辦", "用既有試算表比對訂單代號與金額，請 AI 整理差異說明，財務逐筆覆核。"]
-      ],
-      studio: [
-        ["預約與服務回覆", "用服務項目與預約規則草擬 FAQ，保留人工確認檔期與服務條件。"],
-        ["社群文案初稿", "把服務特色與促銷條件整理成不含客戶個資的提示，先產出草稿，再由店主確認發布。"]
-      ]
+    const numberFields = [
+      { key: "people", title: "參與人數", short: "人數", step: "1" },
+      { key: "salary", title: "平均月薪（NT$）", short: "月薪（NT$）", step: "0.01" },
+      { key: "dailyHours", title: "每人每日重複時數", short: "每日時數", step: "any", max: 24 }
+    ];
+
+    // Each example uses synthetic people, salary and per-person daily hours, in task order.
+    const examples = {
+      food: { employees: 3, workdays: 26, plan: "free", budget: 1500, capex: 3000, rows: [
+        [1, 36000, 0.5], [1, 36000, 0.25], [1, 33600, 0.75], [2, 33600, 1.25], [2, 33600, 1], [1, 36000, 0.5]
+      ] },
+      trade: { employees: 4, workdays: 22, plan: "paid", budget: 1800, capex: 8500, rows: [
+        [1, 42000, 0.75], [1, 48000, 0.75], [2, 38000, 1], [3, 39600, 1.5], [2, 38400, 1.5], [1, 43200, 0.75]
+      ] },
+      engineering: { employees: 4, workdays: 22, plan: "paid", budget: 1500, capex: 12000, rows: [
+        [1, 40000, 1.25], [2, 48000, 1.5], [1, 40800, 0.5], [1, 42000, 1], [1, 42000, 0.75], [1, 38000, 0.25]
+      ] }
     };
 
     const readinessActions = [
@@ -482,42 +662,136 @@
     const exampleButtons = [...document.querySelectorAll("[data-example]")];
     const copyButton = element("copy-summary");
     const preview = element("copy-preview");
+    const taskControls = buildTaskRows();
     let report = "";
 
-    function money(amount) {
-      const rounded = Math.round(Math.abs(amount));
-      return (amount < 0 && rounded ? "−" : "") + "NT$" + dollars.format(rounded);
+    function money(amount, decimals = false) {
+      const formatter = decimals ? number : dollars;
+      const formatted = formatter.format(Math.abs(amount));
+      return (amount < 0 && Number(formatted.replaceAll(",", "")) !== 0 ? "−" : "") + "NT$" + formatted;
     }
 
     function hours(amount) {
       return number.format(amount) + " 小時";
     }
 
-    function getInputs() {
+    function buildTaskRows() {
+      return tasks.map((task, index) => {
+        const row = document.createElement("tr");
+        row.setAttribute("role", "row");
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.setAttribute("role", "rowheader");
+        heading.textContent = task.name;
+        row.append(heading);
+
+        function cell(label, derived = false) {
+          const td = document.createElement("td");
+          td.setAttribute("role", "cell");
+          if (derived) td.className = "derived";
+          const caption = document.createElement("span");
+          caption.className = "compact-label";
+          caption.setAttribute("aria-hidden", "true");
+          caption.textContent = label;
+          td.append(caption);
+          row.append(td);
+          return td;
+        }
+
+        const fields = Object.fromEntries(numberFields.map((field) => {
+          const input = document.createElement("input");
+          input.id = "task-" + index + "-" + field.key;
+          input.type = "number";
+          input.min = "0";
+          input.step = field.step;
+          if (field.max) input.max = field.max;
+          input.inputMode = field.key === "people" ? "numeric" : "decimal";
+          input.placeholder = "0";
+          input.setAttribute("aria-label", task.name + " " + field.title);
+          cell(field.short).append(input);
+          return [field.key, input];
+        }));
+
+        const wage = document.createElement("output");
+        wage.setAttribute("aria-label", task.name + " 時薪（NT$）");
+        cell("時薪", true).append(wage);
+        const monthly = document.createElement("output");
+        monthly.setAttribute("aria-label", task.name + " 每月總工時");
+        cell("月工時", true).append(monthly);
+        element("task-body").append(row);
+        return { task, fields, wage, monthly };
+      });
+    }
+
+    function readInputs() {
+      const employees = Number(form.elements.employees.value);
+      const workdays = Number(form.elements.workdays.value);
+      const plan = form.elements.plan.value;
+      element("monthly-field").hidden = plan === "free";
+      form.elements.budget.disabled = plan === "free";
+      const rows = taskControls.map(({ task, fields, wage, monthly }) => {
+        fields.people.max = employees;
+        const people = fields.people.valueAsNumber || 0;
+        const salary = fields.salary.valueAsNumber || 0;
+        const dailyHours = fields.dailyHours.valueAsNumber || 0;
+        const hourlyWage = salary / salaryHours;
+        const monthlyHours = people * dailyHours * workdays;
+        const missingPeople = dailyHours > 0 && people === 0;
+        const missingSalary = monthlyHours > 0 && fields.salary.value === "";
+        const incomplete = missingPeople || missingSalary;
+        const invalid = Object.values(fields).some((field) => !field.validity.valid);
+        wage.textContent = fields.salary.validity.valid ? number.format(hourlyWage) : "—";
+        monthly.textContent = fields.people.validity.valid && fields.dailyHours.validity.valid && !missingPeople
+          ? number.format(monthlyHours) : "—";
+        const issue = invalid ? task.name + "：人數須為 0 至 " + employees + " 的整數，月薪須為非負數，每日時數為 0 至 24 小時。"
+          : incomplete ? task.name + "：請補上" + (missingPeople ? "參與人數。" : "平均月薪（可填 0）。") : "";
+        return { ...task, people, hourlyWage, monthlyHours, issue };
+      });
+
       return {
-        industry: form.elements.industry.value,
         industryLabel: form.elements.industry.selectedOptions[0].textContent,
-        employees: Number(form.elements.employees.value),
-        wage: form.elements.wage.valueAsNumber,
-        budget: form.elements.budget.valueAsNumber,
-        hours: form.elements.hours.valueAsNumber
+        employees,
+        workdays,
+        plan,
+        budget: plan === "free" ? 0 : form.elements.budget.valueAsNumber,
+        capex: form.elements.capex.valueAsNumber,
+        rows
       };
     }
 
-    function calculate(inputs) {
-      const beforeHours = inputs.hours * weeksPerMonth;
-      const savedHours = beforeHours * substitutionRate;
-      const laborValue = savedHours * inputs.wage;
-      const annualNet = (laborValue - inputs.budget) * 12;
-      const days = laborValue > 0 && laborValue >= inputs.budget
-        ? Math.ceil(inputs.budget / laborValue * daysPerMonth) : null;
-      if (![beforeHours, savedHours, laborValue, annualNet].every(Number.isFinite)) return null;
-      return { beforeHours, savedHours, laborValue, annualNet, days };
+    function paybackDays(laborValue, budget, capex) {
+      if (laborValue <= 0) return null;
+      const monthlyNet = laborValue - budget;
+      if (monthlyNet < 0 || (monthlyNet === 0 && capex > 0)) return null;
+      const paidMonths = capex === 0 ? 1 : Math.max(1, Math.ceil(capex / monthlyNet));
+      const days = Math.ceil((capex + budget * paidMonths) / laborValue * calendarDaysPerMonth);
+      return Number.isFinite(days) ? days : null;
     }
 
-    function paybackLabel(days, budget) {
-      if (days !== null) return days === 0 ? "0 天（無月費）" : "約 " + number.format(days) + " 天";
-      return budget === 0 ? "無可折算效益" : "未達回本";
+    function calculateWork(rows) {
+      const totals = rows.reduce((sum, row) => ({
+        people: sum.people + row.people,
+        beforeHours: sum.beforeHours + row.monthlyHours,
+        beforeLabor: sum.beforeLabor + row.monthlyHours * row.hourlyWage
+      }), { people: 0, beforeHours: 0, beforeLabor: 0 });
+      const { people, beforeHours, beforeLabor } = totals;
+      const weightedWage = beforeHours > 0 ? beforeLabor / beforeHours : 0;
+      const savedHours = beforeHours * substitutionRate;
+      const laborValue = beforeLabor * substitutionRate;
+      if (![beforeHours, weightedWage, savedHours, laborValue].every(Number.isFinite)) return null;
+      return { people, beforeHours, weightedWage, savedHours, laborValue };
+    }
+
+    function calculateReturn(work, budget, capex) {
+      const annualNet = (work.laborValue - budget) * 12 - capex;
+      if (!Number.isFinite(annualNet)) return null;
+      const days = paybackDays(work.laborValue, budget, capex);
+      return { ...work, annualNet, days };
+    }
+
+    function paybackLabel(days, budget, capex) {
+      if (days !== null) return days === 0 ? "0 天（無投入）" : "約 " + number.format(days) + " 天";
+      return budget === 0 && capex === 0 ? "無可折算效益" : "未達回本";
     }
 
     function readiness() {
@@ -531,77 +805,84 @@
       return { count, ready, title, detail };
     }
 
-    function renderScenarios(scenarios) {
-      const items = scenarios.map(([title, detail]) => {
+    function renderScenarios(priorities) {
+      const scenarioList = element("scenarios");
+      const items = priorities.map((row) => {
         const item = document.createElement("li");
         const heading = document.createElement("h3");
         const description = document.createElement("p");
-        heading.textContent = title;
-        description.textContent = detail;
+        heading.textContent = row.name + " · 每月 " + hours(row.monthlyHours);
+        description.textContent = row.suggestion;
         item.append(heading, description);
         return item;
       });
-      element("scenarios").replaceChildren(...items);
+      scenarioList.replaceChildren(...items);
+      scenarioList.hidden = !items.length;
+      element("scenarios-empty").hidden = Boolean(items.length);
     }
 
-    function makeReport(inputs, result, diagnosis, scenarios) {
+    function makeReport(inputs, result, diagnosis, priorities) {
       const sections = [
         "【小微企業 AI 導入｜1 頁式診斷摘要】",
         "",
         "一、企業現況",
-        "產業 " + inputs.industryLabel + "｜團隊 " + inputs.employees + " 人｜平均時薪 " + money(inputs.wage),
-        "每週重複工作 " + hours(inputs.hours) + "｜工具月費 " + money(inputs.budget),
+        "產業 " + inputs.industryLabel + "｜團隊 " + inputs.employees + " 人｜每月工作 " + inputs.workdays + " 天",
+        "業務投入人力合計 " + result.people + " 人次（跨業務重複計入）｜工時加權時薪 " + money(result.weightedWage, true),
+        "訂閱 " + (inputs.plan === "free" ? "免費" : "付費") + " " + money(inputs.budget, true) + "／月｜一次性設備與建置 " + money(inputs.capex, true),
         "",
         "二、效益試算（45% 替代率）",
-        "• 導入前每月重複工作 " + hours(result.beforeHours) + "，每月預估可釋放 " + hours(result.savedHours),
-        "• 每月等效省下人事成本 " + money(result.laborValue),
-        "• 扣除訂閱費的年度淨效益 " + money(result.annualNet),
-        "• 首月訂閱費回本期 " + paybackLabel(result.days, inputs.budget),
-        "按每月 52 ÷ 12 週估算。等效節省為可重新分配的工時價值；未計一次性導入及訓練成本。",
+        "• 導入前每月共 " + hours(result.beforeHours) + "，預估可釋放 " + hours(result.savedHours),
+        "• 每月等效節省人事成本 " + money(result.laborValue),
+        "• 首年淨效益 " + money(result.annualNet) + "（扣除 12 個月訂閱費和一次性設備／建置費）",
+        "• 總投入回本 " + paybackLabel(result.days, inputs.budget, inputs.capex) + "（日曆天，月費按月初支付）",
+        "時薪按月薪 ÷ 240 換算；節省為可重新分配的工時價值。",
         "",
-        "三、準備度與優先場景",
+        "三、準備度與優先導入的業務",
         diagnosis.title + "（" + diagnosis.count + "／5）",
         diagnosis.detail,
-        ...scenarios.map(([title, detail], index) => (index + 1) + ". " + title + "。" + detail),
+        ...priorities.map((row, index) =>
+          (index + 1) + ". " + row.name + "（每月 " + hours(row.monthlyHours) + "）。" + row.suggestion),
         "",
         "四、試跑與資安",
         "先選一個場景試跑兩週，記錄原工時、使用後工時、人工核對及返工。確認改善後再決定是否擴大。",
-        "先移除姓名、電話、地址、帳號等識別資料，改用代號或合成資料。對外發送、金額確認及付款均由人工核對。"
+        "使用 AI 前先去識別化，移除姓名、電話、地址、帳號等識別資料，改用代號或合成資料。對外發送、金額確認及付款保留人工覆核。"
       ];
       return sections.join("\n");
     }
 
     function update() {
-      const inputs = getInputs();
+      const inputs = readInputs();
       const diagnosis = readiness();
-      const scenarios = industryScenarios[inputs.industry] || genericScenarios;
-      const valid = form.checkValidity();
-      const result = valid ? calculate(inputs) : null;
+      const rowIssue = inputs.rows.find((row) => row.issue)?.issue;
+      const costsValid = form.elements.budget.validity.valid && form.elements.capex.validity.valid;
+      const work = rowIssue ? null : calculateWork(inputs.rows);
+      const result = work && costsValid ? calculateReturn(work, inputs.budget, inputs.capex) : null;
       const status = element("form-status");
 
-      status.textContent = valid ? "請縮小數值後再試算。"
-        : form.elements.hours.value === "" && !form.elements.hours.validity.badInput
-          && form.elements.wage.validity.valid && form.elements.budget.validity.valid
-          ? "請輸入每週總工時，或點選上方範例。"
-          : "請確認工時為 0 至 840 小時，時薪與月費皆為非負數。";
+      status.textContent = rowIssue || (!costsValid ? "請填入有效的非負月費與設備／建置金額。" : "請縮小數值後再試算。");
       status.hidden = Boolean(result);
 
-      element("saved-hours").textContent = result ? hours(result.savedHours) : "—";
-      element("labor-value").textContent = result ? money(result.laborValue) : "—";
+      element("total-people").textContent = work ? number.format(work.people) + " 人" : "—";
+      element("weighted-wage").textContent = work ? money(work.weightedWage, true) : "—";
+      element("total-hours").textContent = work ? hours(work.beforeHours) : "—";
+      element("saved-hours").textContent = work ? hours(work.savedHours) : "—";
+      element("labor-value").textContent = work ? money(work.laborValue) : "—";
       element("annual-net").textContent = result ? money(result.annualNet) : "—";
       element("annual-net").toggleAttribute("data-negative", Boolean(result && result.annualNet < 0));
-      element("payback").textContent = result ? paybackLabel(result.days, inputs.budget) : "—";
-      element("before-label").textContent = result ? hours(result.beforeHours) : "—";
-      element("saved-label").textContent = result ? hours(result.savedHours) : "—";
-      const hasHours = result && result.beforeHours > 0;
+      element("payback").textContent = result ? paybackLabel(result.days, inputs.budget, inputs.capex) : "—";
+      element("before-label").textContent = work ? hours(work.beforeHours) : "—";
+      element("saved-label").textContent = work ? hours(work.savedHours) : "—";
+      const hasHours = work && work.beforeHours > 0;
       element("before-bar").setAttribute("width", hasHours ? 1000 : 0);
       element("saved-bar").setAttribute("width", hasHours ? 1000 * substitutionRate : 0);
 
       element("diagnosis").dataset.ready = diagnosis.ready;
       element("diagnosis-title").textContent = diagnosis.title;
       element("diagnosis-detail").textContent = diagnosis.count + "／5 項就緒 · " + diagnosis.detail;
-      renderScenarios(scenarios);
-      report = result ? makeReport(inputs, result, diagnosis, scenarios) : "";
+      const priorities = hasHours ? inputs.rows.filter((row) => row.monthlyHours > 0)
+        .sort((a, b) => b.monthlyHours - a.monthlyHours).slice(0, 2) : [];
+      renderScenarios(priorities);
+      report = result && hasHours ? makeReport(inputs, result, diagnosis, priorities) : "";
       copyButton.disabled = !report;
       preview.value = report;
       preview.hidden = true;
@@ -609,9 +890,12 @@
     }
 
     function applyExample(key) {
-      const example = examples[key];
+      const { rows, ...inputs } = examples[key];
       form.elements.industry.value = key;
-      Object.entries(example).forEach(([name, value]) => { form.elements[name].value = value; });
+      Object.entries(inputs).forEach(([name, value]) => { form.elements[name].value = value; });
+      rows.forEach((row, index) => {
+        numberFields.forEach((field, column) => { taskControls[index].fields[field.key].value = row[column]; });
+      });
       exampleButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.example === key)));
       update();
     }
