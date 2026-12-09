@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Anita微終端" />
-  <title>Anita 隨身微終端 · E-Ink Edition</title>
+  <title>Anita 隨身微終端 V2 · E-Ink Edition</title>
   <style>
     :root {
       --bg-paper: #F4F3EE;
@@ -31,11 +31,18 @@
     html, body, .device-shell {
       height: 100svh;
       max-height: 852px;
-      min-height: min(100svh, 852px);
+      min-height: 100svh;
       overflow: hidden;
     }
 
+    @media (min-height: 853px) {
+      html, body, .device-shell {
+        min-height: min(100svh, 852px);
+      }
+    }
+
     html, body {
+      width: 100%;
       margin: 0;
       padding: 0;
       background-color: #DCDAD2;
@@ -428,7 +435,7 @@
     /* 底部 5 宮格導覽列（復刻原圖設定/AI/閱讀/壁牌/傳檔） */
     .bottom-dock {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 5px;
       margin-top: 8px;
     }
@@ -553,6 +560,114 @@
       display: none;
       border: 1.5px solid var(--bg-paper);
     }
+
+    .v2-actions, .v2-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .v2-form, .v2-stack { display: grid; gap: 7px; }
+    .v2-form { margin-top: 7px; font-size: 12px; }
+    .v2-form summary { cursor: pointer; }
+    .v2-form label, .quota-tile label { display: grid; gap: 3px; }
+
+    .v2-field {
+      width: 100%;
+      min-width: 0;
+      padding: 5px;
+      background: var(--bg-card);
+      color: var(--ink-black);
+      border: 1px solid currentColor;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 16px;
+      user-select: text;
+    }
+
+    textarea.v2-field { resize: vertical; }
+    .tab-pane > * { flex-shrink: 0; }
+
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .quota-tile {
+      border: 1px solid var(--ink-black);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      display: grid;
+      align-content: start;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .quota-tile.is-low { background: #000; color: #fff; }
+    .quota-tile output { font-size: 15px; font-weight: 900; }
+    .project-picker { text-align: right; }
+    .project-chart {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      border-top: 1px dashed var(--ink-black);
+      padding-top: 4px;
+    }
+
+    .intel-entry {
+      border: 1px solid var(--ink-black);
+      border-radius: var(--radius-sm);
+      padding: 7px;
+      display: grid;
+      gap: 5px;
+      overflow-wrap: anywhere;
+      user-select: text;
+    }
+
+    .news-entry {
+      grid-template-columns: minmax(90px, 32%) minmax(0, 1fr);
+      align-items: start;
+    }
+    .news-content { min-width: 0; display: grid; gap: 5px; }
+    .log-task { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; }
+    .log-task span { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .log-task input { flex: 0 0 auto; }
+    .log-task.is-done span { text-decoration: line-through; }
+    .intel-entry h3, .intel-entry p { margin: 0; }
+    .intel-entry h3 { font-size: 13px; }
+    .intel-entry p { font-size: 12px; white-space: pre-wrap; }
+    .intel-meta { font-size: 11px; color: var(--ink-gray); }
+
+    .intel-visual {
+      width: 100%;
+      max-height: 74px;
+      display: block;
+      color: var(--ink-black);
+      background: var(--bg-paper);
+      border: 1px solid currentColor;
+      border-radius: var(--radius-sm);
+    }
+
+    .intel-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px;
+      border: 2px solid #000;
+      border-radius: var(--radius-sm);
+      color: #000;
+      background: #fff;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .intel-badge.review { border-style: dashed; }
+    .intel-badge.blocked { color: #fff; background: #000; }
+    .intel-badge svg { width: 15px; height: 15px; }
   </style>
 </head>
 <body>
@@ -617,36 +732,59 @@
           </div>
         </div>
 
-        <!-- 第二區：雙軌進度（控夢小說 / iPAS 講義） -->
-        <div class="eink-card">
+        <section class="eink-card" aria-labelledby="projectHeading">
           <div class="card-header">
-            <div class="card-title">📖 目前推進進度</div>
-            <div style="display:flex; gap:5px;">
-              <button class="pill-btn" onclick="toggleProjectTrack()">切換主線 ⇄</button>
-              <button class="pill-btn dark" onclick="advanceProject()">+5% 推進</button>
+            <div class="card-title" id="projectHeading">多專案進度</div>
+            <div class="v2-actions project-picker">
+              <button type="button" class="pill-btn" aria-label="上一個專案" onclick="moveProject(-1)">←</button>
+              <span id="projectPosition" class="intel-meta"></span>
+              <button type="button" class="pill-btn" aria-label="下一個專案" onclick="moveProject(1)">→</button>
+              <button type="button" class="pill-btn dark" onclick="advanceProject()">+5% 推進</button>
             </div>
           </div>
-          <div class="project-body">
-            <div class="book-cover-box" id="projCover">
-              <div class="book-tag" id="projTag">小說草稿</div>
-              <div class="book-vertical-title" id="projShort">控夢超能力</div>
+          <div id="projTitle" class="project-name"></div>
+          <div id="projSub" class="project-sub"></div>
+          <div class="project-footer">
+            <span id="projStats"></span>
+            <button type="button" class="pill-btn" onclick="addFocus15Min()">+15 分打卡</button>
+          </div>
+          <svg id="projectChart" class="project-chart" role="img" aria-label="專案進度對比"></svg>
+          <details class="v2-form">
+            <summary>新增專案</summary>
+            <form class="v2-form" onsubmit="addProject(event)">
+              <label>專案名稱 <input name="title" class="v2-field" maxlength="100" required></label>
+              <button class="pill-btn dark">新增</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="eink-card" aria-labelledby="quotaHeading">
+          <div class="card-header"><div class="card-title" id="quotaHeading">AI 額度與訂閱</div></div>
+          <div class="quota-grid">
+            <div class="quota-tile" id="quotaCard">
+              <strong>AI Studio NT$325 額度</strong>
+              <span>NT$250 止損線 · NT$75 緩衝</span>
+              <output id="quotaRemaining" for="quotaUsed" aria-live="polite"></output>
+              <label>已用金額（NT$）
+                <input id="quotaUsed" type="number" class="v2-field" min="0" max="1000000000" step="0.01" inputmode="decimal" oninput="updateQuota()">
+              </label>
             </div>
-            <div class="project-info">
-              <div class="project-name" id="projTitle">CH-01 序幕與第一幕草稿</div>
-              <div class="project-sub" id="projSub">24歲行政職員 · 視覺化場景分鏡</div>
-              <div class="progress-track-row">
-                <div class="progress-bar-bg">
-                  <div class="progress-bar-fill" id="projBar" style="width: 35%;"></div>
-                </div>
-                <div class="progress-pct" id="projPct">35%</div>
-              </div>
-              <div class="project-footer">
-                <span id="projStats">已推進 35% · 累計 210 分鐘</span>
-                <span style="text-decoration:underline; cursor:pointer;" onclick="addFocus15Min()">+15分打卡</span>
-              </div>
+            <div class="quota-tile" id="trialCard">
+              <strong>ChatGPT Business 試用</strong>
+              <label>試用開始日 <input id="trialStarts" type="date" class="v2-field" onchange="updateQuota()"></label>
+              <label>到期日 <input id="trialEnds" type="date" class="v2-field" onchange="updateQuota()"></label>
+              <span id="trialCountdown" aria-live="polite"></span>
+              <label>Google AI Pro
+                <select id="googlePlan" class="v2-field" onchange="updateQuota()">
+                  <option value="unknown">未設定</option>
+                  <option value="active">使用中</option>
+                  <option value="paused">已暫停</option>
+                  <option value="cancelled">已取消</option>
+                </select>
+              </label>
             </div>
           </div>
-        </div>
+        </section>
 
         <!-- 第三區：每日雙語學習閃卡（日文單字 / iPAS 考點） -->
         <div class="eink-card flashcard-area">
@@ -688,7 +826,7 @@
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;" id="radioList">
               <button type="button" class="list-item" style="text-align:left;" onclick="playDailyNews()">
-                01. 每日 AI 情報與日文新聞語音播報（離線雙語 TTS）
+                01. 今日 AI 情報與日文新聞語音播報（離線雙語 TTS）
               </button>
               <a class="pill-btn" style="align-self:flex-start; text-decoration:none;" href="https://www.nhk.or.jp/radionews/" target="_blank" rel="noopener noreferrer">外部開啟 NHK 廣播網頁</a>
               <div class="list-item" onclick="speakBatchIpas()">
@@ -709,6 +847,71 @@
             ← 返回主畫面（按「停止」可徹底釋放資源）
           </button>
         </div>
+      </div>
+
+      <div class="tab-pane" id="pane-intel">
+        <section class="eink-card" aria-labelledby="intelHeading">
+          <div class="card-header">
+            <div class="card-title" id="intelHeading">今日 AI 情報摘要</div>
+            <button type="button" class="pill-btn" id="readIntelButton" onclick="readIntelNews()">自然語速朗讀</button>
+          </div>
+          <div class="v2-stack" id="intelNews"></div>
+          <details class="v2-form">
+            <summary>貼上更新摘要</summary>
+            <form class="v2-form" onsubmit="addIntelNews(event)">
+              <label>摘要（多則以空白行分隔；每則可用首行寫標題）
+                <textarea name="summary" class="v2-field" rows="4" maxlength="20000" required></textarea>
+              </label>
+              <label><span><input type="checkbox" name="tool"> GitHub 技能／工具建議</span></label>
+              <label>吉米資安紅綠燈
+                <select name="security" class="v2-field">
+                  <option value="">不標註</option>
+                  <option value="safe">🟢 僅參考理念</option>
+                  <option value="review">🟡 需沙盒審查</option>
+                  <option value="blocked">🔴 嚴禁執行</option>
+                </select>
+              </label>
+              <button class="pill-btn dark">儲存摘要</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="eink-card" aria-labelledby="workLogHeading">
+          <div class="card-header">
+            <div class="card-title" id="workLogHeading">歷史工作紀錄</div>
+            <button type="button" class="pill-btn" onclick="copyWeeklyLogs()">複製本週工作紀錄摘要</button>
+          </div>
+          <div class="v2-stack">
+            <label class="intel-meta">搜尋關鍵字、日期或狀態
+              <input id="logSearch" type="search" class="v2-field" placeholder="例如：APP-001 2026-12 [已確認]" oninput="renderWorkLogs()">
+            </label>
+            <div id="logCount" class="intel-meta" aria-live="polite"></div>
+            <div id="workLogs" class="v2-stack"></div>
+          </div>
+          <details class="v2-form">
+            <summary>貼上 10 行交接摘要</summary>
+            <form class="v2-form" onsubmit="addHandoff(event)">
+              <label>每行一筆，可包含日期與 [已確認] 或 [待驗證]
+                <textarea name="handoff" class="v2-field" rows="5" maxlength="30000" required></textarea>
+              </label>
+              <button class="pill-btn dark">拆解並入庫</button>
+            </form>
+          </details>
+          <details class="v2-form">
+            <summary>手動新增單筆紀錄</summary>
+            <form class="v2-form" id="workLogForm" onsubmit="addWorkLog(event)">
+              <label>日期 <input type="date" name="date" class="v2-field" required></label>
+              <label>狀態
+                <select name="status" class="v2-field">
+                  <option value="待驗證">待驗證</option>
+                  <option value="已確認">已確認</option>
+                </select>
+              </label>
+              <label>紀錄內容 <textarea name="text" class="v2-field" rows="3" maxlength="5000" required></textarea></label>
+              <button class="pill-btn dark">新增紀錄</button>
+            </form>
+          </details>
+        </section>
       </div>
 
       <!-- ==================== 分頁 3：靈感速記本 ==================== -->
@@ -763,12 +966,16 @@
               <span class="eink-badge">零費用離線</span>
             </div>
             <div style="font-size:12px; line-height:1.45; color:var(--ink-gray); font-weight:600;">
-              所有打卡分鐘數、進度條與靈感筆記皆保存在 iPhone Safari 本機儲存空間。建議每週匯出一次備份檔存進 <b>AI-SSD</b>。
+              專案、額度、筆記和紀錄保存在目前瀏覽器。匯出後可用「檔案」或 Finder 將 JSON 存到 <b>AI-SSD</b>。
             </div>
             <button class="list-item" onclick="exportBackupJson()">
               <span>📤 匯出本機紀錄（JSON 備份檔）</span>
               <span>下載</span>
             </button>
+            <label class="v2-form">匯入 JSON 備份檔
+              <input id="backupFile" class="v2-field" type="file" accept=".json" onchange="importBackupJson(event)">
+            </label>
+            <p id="backupStatus" class="intel-meta" aria-live="polite"></p>
             <button class="list-item" onclick="copyHandoffSummary()">
               <span>📋 複製今日進度（交接給智慧 / AI_OS）</span>
               <span>複製</span>
@@ -799,9 +1006,9 @@
         <div class="dock-icon">✍️</div>
         <div class="dock-text">速記</div>
       </div>
-      <div class="dock-btn" id="dock-horse" onclick="switchTab('horse')">
-        <div class="dock-icon">🐎</div>
-        <div class="dock-text">愛駒</div>
+      <div class="dock-btn" id="dock-intel" onclick="switchTab('intel')">
+        <div class="dock-icon">📰</div>
+        <div class="dock-text">情報追蹤</div>
       </div>
       <div class="dock-btn" id="dock-settings" onclick="switchTab('settings')">
         <div class="dock-icon">☁️</div>
@@ -908,46 +1115,149 @@
 
     // ==================== 狀態管理 ====================
     const STORAGE_KEY = "anita_eink_terminal_v1";
-    let state = {
-      trackIndex: 0, // 0: 小說, 1: iPAS
-      projects: [
-        {
-          tag: "小說草稿",
-          short: "控夢超能力",
-          title: "CH-01 序幕與第一幕草稿",
-          sub: "24歲行政職員 · 視覺化場景分鏡",
-          pct: 35,
-          mins: 210
-        },
-        {
-          tag: "證照備考",
-          short: "iPAS初級",
-          title: "116年 iPAS 核心講義與題庫",
-          sub: "科目一：人工智慧基礎概論",
-          pct: 25,
-          mins: 150
-        }
-      ],
-      deckMode: "jp", // 'jp' or 'ipas'
-      cardIndex: 0,
-      memos: [
-        { tag: "銀髮大嬸Threads", text: "56歲自學 AI 不當工程師，只做能幫自己省下兩小時的微工具。", time: "12/09 09:15" }
-      ]
+    const AI_STUDIO_LIMIT = 325;
+    const AI_STUDIO_STOP = 250;
+    const GOOGLE_PLANS = ["unknown", "active", "paused", "cancelled"];
+    const SECURITY_STATES = {
+      safe: "🟢 僅參考理念",
+      review: "🟡 需沙盒審查",
+      blocked: "🔴 嚴禁執行"
     };
+    const defaultProjects = [
+      { id: "app-001", title: "APP-001 聚餐投票封測", sub: "開發專案", pct: 0, mins: 0 },
+      { id: "ai-os", title: "AI_OS 雙AI協作系統", sub: "開發專案", pct: 0, mins: 0 },
+      { id: "dream", title: "控夢超能力 CH-01", sub: "CH-01 序幕與第一幕草稿", pct: 0, mins: 0 },
+      { id: "ipas", title: "116年 iPAS 初級備考", sub: "科目一：人工智慧基礎概論", pct: 0, mins: 0 }
+    ];
+    const defaultNews = [
+      {
+        title: "AI 產業｜小企業導入 AI 與人工覆核", summary: aiNews.summary, date: "", tool: false, security: "",
+        source: "https://www.cyber.gov.au/publication/artificial-intelligence-for-small-business"
+      },
+      {
+        title: "iPAS 練習｜比較 AI 導入前後的效率", date: "", tool: false, security: "",
+        summary: "選一項重複工作，記下人工處理與 AI 輔助的時間，以及人工覆核發現的錯誤。用同一批樣本比較兩種做法，再決定是否導入。"
+      },
+      {
+        title: "GitHub Skills｜認識 GitHub Copilot", date: "", tool: true, security: "safe",
+        summary: "GitHub 官方 Skills 課程示範程式建議與開發工作流程。可先閱讀課程教材，作為評估工具的參考。",
+        source: "https://github.com/skills/getting-started-with-github-copilot"
+      }
+    ];
+
+    function emptyState() {
+      return {
+        version: 2,
+        trackIndex: 0,
+        projects: defaultProjects.map((project) => ({ ...project })),
+        quota: { used: 0, trialStarts: "", trialEnds: "", googlePlan: "unknown" },
+        deckMode: "jp",
+        cardIndex: 0,
+        memos: [],
+        news: defaultNews.map((news) => ({ ...news })),
+        workLogs: []
+      };
+    }
+
+    let state = emptyState();
+    const element = (id) => document.getElementById(id);
+    const textValue = (value) => typeof value === "string" ? value.trim() : "";
+    const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    const limitNumber = (value, max) => Math.min(max, Math.max(0, Number(value) || 0));
+
+    function localDate(now = new Date()) {
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function normalizedDate(value) {
+      const match = textValue(value).match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})(?=\D|$)/);
+      if (!match) return "";
+      const iso = [match[1], match[2].padStart(2, "0"), match[3].padStart(2, "0")].join("-");
+      const timestamp = Date.parse(iso);
+      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === iso ? iso : "";
+    }
+
+    function normalizeProject(value) {
+      if (!isObject(value) || !textValue(value.title)) throw new Error("專案缺少名稱。");
+      const title = textValue(value.title);
+      const identity = textValue(value.id) || textValue(value.short) || title;
+      const initial = defaultProjects.find((project) => project.id === identity || project.title === title)
+        || (identity === "控夢超能力" ? defaultProjects[2] : null)
+        || (identity === "iPAS初級" ? defaultProjects[3] : null);
+      return {
+        id: initial?.id || identity,
+        title: initial?.title || title,
+        sub: textValue(value.sub) || initial?.sub || "",
+        pct: limitNumber(value.pct, 100),
+        mins: limitNumber(value.mins, Number.MAX_SAFE_INTEGER)
+      };
+    }
+
+    function normalizeNews(value) {
+      if (!isObject(value) || !textValue(value.summary)) throw new Error("AI 情報缺少摘要。");
+      return {
+        title: textValue(value.title) || "AI 情報摘要",
+        summary: textValue(value.summary),
+        date: normalizedDate(value.date),
+        tool: value.tool === true,
+        security: Object.hasOwn(SECURITY_STATES, value.security) ? value.security : "",
+        source: /^https:\/\//i.test(textValue(value.source)) ? textValue(value.source) : ""
+      };
+    }
+
+    function normalizeMemo(value) {
+      if (!isObject(value) || !textValue(value.text)) throw new Error("靈感筆記缺少內容。");
+      return { tag: textValue(value.tag) || "速記", text: textValue(value.text), time: textValue(value.time) };
+    }
+
+    function mergeBy(base, incoming, key) {
+      const items = new Map(base.map((item) => [key(item), item]));
+      incoming.forEach((item) => items.set(key(item), item));
+      return [...items.values()];
+    }
+
+    function restoreState(saved) {
+      const restored = emptyState();
+      const savedProjects = Array.isArray(saved.projects) ? saved.projects.map(normalizeProject) : [];
+      const source = saved.version === 2 && savedProjects.length ? savedProjects : restored.projects;
+      restored.projects = mergeBy(source, savedProjects, (project) => project.id);
+      const selected = savedProjects[saved.trackIndex]?.id;
+      restored.trackIndex = Math.max(0, restored.projects.findIndex((project) => project.id === selected));
+      restored.deckMode = saved.deckMode === "ipas" ? "ipas" : "jp";
+      restored.cardIndex = Math.floor(limitNumber(saved.cardIndex, Number.MAX_SAFE_INTEGER));
+      if (Array.isArray(saved.memos)) restored.memos = saved.memos.map(normalizeMemo);
+      if (Array.isArray(saved.news)) restored.news = saved.news.map(normalizeNews);
+      if (Array.isArray(saved.workLogs)) restored.workLogs = saved.workLogs.map(normalizeWorkLog);
+      if (isObject(saved.quota)) {
+        restored.quota = {
+          used: limitNumber(saved.quota.used, 1000000000),
+          trialStarts: normalizedDate(saved.quota.trialStarts),
+          trialEnds: normalizedDate(saved.quota.trialEnds),
+          googlePlan: GOOGLE_PLANS.includes(saved.quota.googlePlan) ? saved.quota.googlePlan : "unknown"
+        };
+      }
+      return restored;
+    }
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          state = { ...state, ...JSON.parse(saved) };
-        }
-      } catch (e) {}
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = restoreState(JSON.parse(raw));
+      } catch {
+        showToast("無法讀取既有的本機資料");
+      }
+    }
+
+    function storeState(value) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     }
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+        storeState(state);
+      } catch {
+        showToast("本機空間不足或無法儲存，請先匯出備份");
+      }
     }
 
     // ==================== 時鐘與倒數計算 ====================
@@ -974,15 +1284,78 @@
     }
 
     // ==================== 畫面渲染 ====================
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function svgNode(tag, attributes, label) {
+      const node = document.createElementNS(SVG_NS, tag);
+      Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+      if (label !== undefined) node.textContent = label;
+      return node;
+    }
+
     function renderProject() {
-      const p = state.projects[state.trackIndex];
-      document.getElementById("projTag").textContent = p.tag;
-      document.getElementById("projShort").textContent = p.short;
-      document.getElementById("projTitle").textContent = p.title;
-      document.getElementById("projSub").textContent = p.sub;
-      document.getElementById("projBar").style.width = `${p.pct}%`;
-      document.getElementById("projPct").textContent = `${p.pct}%`;
-      document.getElementById("projStats").textContent = `已推進 ${p.pct}% · 累計 ${p.mins} 分鐘`;
+      const active = state.projects[state.trackIndex];
+      element("projTitle").textContent = active.title;
+      element("projSub").textContent = active.sub;
+      element("projStats").textContent = active.pct + "% · 累計 " + active.mins + " 分鐘";
+      element("projectPosition").textContent = (state.trackIndex + 1) + " / " + state.projects.length;
+
+      const chart = element("projectChart");
+      const rows = state.projects.length;
+      chart.setAttribute("viewBox", "0 0 300 " + (rows * 18));
+      chart.setAttribute("height", rows * 18);
+      chart.setAttribute("aria-label", "專案進度：" + state.projects.map((project) => project.title + " " + project.pct + "%").join("、"));
+      chart.replaceChildren();
+      state.projects.forEach((project, index) => {
+        const y = index * 18;
+        const name = Array.from(project.title);
+        const label = name.length > 15 ? name.slice(0, 14).join("") + "…" : project.title;
+        const row = svgNode("g", { "font-weight": index === state.trackIndex ? "800" : "500" });
+        row.append(
+          svgNode("title", {}, project.title + " " + project.pct + "%"),
+          svgNode("text", { x: 0, y: y + 12, "font-size": 9, fill: "#161615" }, label),
+          svgNode("rect", { x: 143, y: y + 4, width: 115, height: 8, fill: "#fff", stroke: "#161615" }),
+          svgNode("rect", { x: 143, y: y + 4, width: project.pct * 1.15, height: 8, fill: "#161615" }),
+          svgNode("text", { x: 296, y: y + 12, "text-anchor": "end", "font-size": 10, fill: "#161615" }, project.pct + "%")
+        );
+        chart.append(row);
+      });
+    }
+
+    function renderQuota(syncInputs = true) {
+      const { used, trialStarts, trialEnds, googlePlan } = state.quota;
+      if (syncInputs) {
+        element("quotaUsed").value = used;
+        element("trialStarts").value = trialStarts;
+        element("trialEnds").value = trialEnds;
+        element("googlePlan").value = googlePlan;
+      }
+      const remaining = Math.max(0, AI_STUDIO_LIMIT - used);
+      const percent = remaining / AI_STUDIO_LIMIT * 100;
+      const low = remaining < AI_STUDIO_LIMIT * 0.2;
+      element("quotaCard").classList.toggle("is-low", low);
+      const quotaMessage = low ? " · 額度偏低" : used >= AI_STUDIO_STOP ? " · 已達止損線" : "";
+      element("quotaRemaining").textContent = "剩 " + (Math.floor(percent * 10) / 10).toFixed(1) + "%" + quotaMessage;
+      const days = trialEnds ? (Date.parse(trialEnds) - Date.parse(localDate())) / 86400000 : null;
+      const duration = trialStarts && trialEnds ? (Date.parse(trialEnds) - Date.parse(trialStarts)) / 86400000 : 0;
+      const trialLow = days !== null && (days <= 0 || (duration > 0 && days / duration < 0.2));
+      element("trialCard").classList.toggle("is-low", trialLow);
+      const trialMessage = days === null ? "到期日未設定"
+        : days < 0 ? "試用已到期" : days === 0 ? "試用今天到期" : "試用剩 " + days + " 天";
+      element("trialCountdown").textContent = trialMessage + (trialLow && days > 0 ? " · 試用時間偏低" : "");
+    }
+
+    function updateQuota() {
+      const used = element("quotaUsed");
+      if (used.validity.badInput || used.validity.rangeUnderflow || used.validity.rangeOverflow) return;
+      state.quota = {
+        used: Math.round(limitNumber(used.value, 1000000000) * 100) / 100,
+        trialStarts: normalizedDate(element("trialStarts").value),
+        trialEnds: normalizedDate(element("trialEnds").value),
+        googlePlan: element("googlePlan").value
+      };
+      saveState();
+      renderQuota(false);
     }
 
     function renderCard() {
@@ -1001,6 +1374,316 @@
       document.getElementById("exText2").textContent = item.t2;
     }
 
+    const NEWS_VISUALS = {
+      flow: {
+        label: "架構流程圖 · 概念",
+        shapes: '<path d="M90 35h26m-7-5 7 5-7 5M188 35h26m-7-5 7 5-7 5"/><rect x="18" y="21" width="72" height="28" rx="4"/><rect x="116" y="21" width="72" height="28" rx="4"/><rect x="214" y="21" width="72" height="28" rx="4"/>',
+        captions: [[54, 40, "輸入"], [152, 40, "模型"], [250, 40, "覆核"]]
+      },
+      trend: {
+        label: "趨勢折線圖 · 概念",
+        shapes: '<path d="M22 14v38h260M37 46l55-11 47 5 51-18 65-10"/><circle cx="37" cy="46" r="3"/><circle cx="92" cy="35" r="3"/><circle cx="139" cy="40" r="3"/><circle cx="190" cy="22" r="3"/><circle cx="255" cy="12" r="3"/>',
+        captions: []
+      },
+      shield: {
+        label: "資安盾牌圖 · 概念",
+        shapes: '<path d="M152 8 182 18v18c0 13-14 25-30 31-16-6-30-18-30-31V18l30-10Z"/><path d="M141 35l8 8 15-16M81 29h24m-13 11h13m94-11h24m-24 11h13"/>',
+        captions: []
+      },
+      comparison: {
+        label: "效率對比柱狀圖 · 概念",
+        shapes: '<path d="M30 14v36h246"/><rect x="80" y="29" width="45" height="21"/><rect x="178" y="13" width="45" height="37" fill="currentColor"/>',
+        captions: [[102, 65, "基準"], [200, 65, "比較"]]
+      }
+    };
+    const SHIELD_PATH = "M8 1 14 3.5v4c0 3.2-2.8 5.7-6 7.5-3.2-1.8-6-4.3-6-7.5v-4L8 1Z";
+
+    function makeText(tag, value, className) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function createNewsVisual(news) {
+      const topic = news.title + " " + news.summary;
+      const kind = news.security ? "shield"
+        : /效率|節省|比較|對比|benchmark|productivity/i.test(topic) ? "comparison"
+        : /趨勢|成長|增長|預測|變化|市場|trend|growth/i.test(topic) ? "trend" : "flow";
+      const visual = NEWS_VISUALS[kind];
+      const svg = svgNode("svg", { viewBox: "0 0 304 72", class: "intel-visual", role: "img", "aria-label": visual.label });
+      const shapes = svgNode("g", { fill: "none", stroke: "currentColor", "stroke-width": 2 });
+      shapes.innerHTML = visual.shapes;
+      svg.append(svgNode("title", {}, visual.label), shapes);
+      visual.captions.forEach(([x, y, label]) => svg.append(
+        svgNode("text", { x, y, "text-anchor": "middle", "font-size": 12, fill: "currentColor" }, label)
+      ));
+      const figure = document.createElement("div");
+      figure.append(svg, makeText("div", visual.label, "intel-meta"));
+      return figure;
+    }
+
+    function createSecurityBadge(level) {
+      const badge = makeText("span", "吉米資安紅綠燈 · " + SECURITY_STATES[level], "intel-badge " + level);
+      const shield = svgNode("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": 1.5 });
+      const mark = { safe: "M5 8l2 2 4-4", review: "M8 4v5m0 2v1", blocked: "M5.5 6l5 5m0-5-5 5" };
+      shield.append(svgNode("path", { d: SHIELD_PATH }), svgNode("path", { d: mark[level] }));
+      badge.prepend(shield);
+      return badge;
+    }
+
+    function currentNews() {
+      return [...state.news.filter((news) => !news.tool).slice(0, 2),
+        ...state.news.filter((news) => news.tool).slice(0, 1)];
+    }
+
+    function renderIntelNews() {
+      const list = element("intelNews");
+      const entries = currentNews().map((news) => {
+        const article = document.createElement("article");
+        article.className = "intel-entry news-entry";
+        const content = document.createElement("div");
+        content.className = "news-content";
+        content.append(makeText("h3", news.title));
+        if (news.date) content.append(makeText("div", news.date, "intel-meta"));
+        if (news.tool || news.security) {
+          const badges = document.createElement("div");
+          badges.className = "v2-badges";
+          if (news.tool) badges.append(makeText("span", "🛠 GitHub 技能／工具建議", "intel-badge"));
+          if (news.security) badges.append(createSecurityBadge(news.security));
+          content.append(badges);
+        }
+        content.append(makeText("p", news.summary));
+        if (news.source) {
+          const link = makeText("a", "開啟來源", "intel-meta");
+          link.href = news.source;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          content.append(link);
+        }
+        article.append(createNewsVisual(news), content);
+        return article;
+      });
+      list.replaceChildren(...(entries.length ? entries : [makeText("p", "尚無 AI 情報。", "intel-meta")]));
+    }
+
+    function addIntelNews(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const summary = textValue(form.elements.summary.value);
+      if (!summary) return;
+
+      const date = localDate();
+      const entries = summary.split(/\r?\n[ \t]*\r?\n/).filter((entry) => entry.trim()).map((entry) => {
+        const securityTag = entry.match(/[\[【](?:[^\]】]*?)(安全理念|僅參考理念|需隔離審查|需沙盒審查|禁止執行|嚴禁執行)[\]】]/)?.[1];
+        const security = { 安全理念: "safe", 僅參考理念: "safe", 需隔離審查: "review", 需沙盒審查: "review", 禁止執行: "blocked", 嚴禁執行: "blocked" }[securityTag];
+        const tool = form.elements.tool.checked || /\bGitHub\b/i.test(entry);
+        const [headline, ...body] = entry.trim().split(/\r?\n/);
+        return normalizeNews({
+          title: body.length ? headline.trim() : "AI 情報摘要",
+          summary: body.join("\n").trim() || headline,
+          date, tool, security: security || form.elements.security.value
+        });
+      });
+      state.news = mergeBy(entries, state.news.filter((news) =>
+        !entries.some((entry) => newsKey(news) === newsKey(entry))), newsKey);
+      saveState();
+      renderIntelNews();
+      form.reset();
+      form.closest("details").open = false;
+      showToast("已儲存 " + entries.length + " 則摘要");
+    }
+
+    function newsKey(news) {
+      return JSON.stringify([news.date, news.title, news.summary]);
+    }
+
+    let readingIntel = false;
+    function readIntelNews() {
+      if (!synth) {
+        showToast("此瀏覽器不支援語音朗讀");
+        return;
+      }
+      if (readingIntel) {
+        cancelSpeech();
+        return;
+      }
+      const articles = currentNews();
+      if (!articles.length) {
+        showToast("請先貼上 AI 情報摘要");
+        return;
+      }
+      const voice = preferredSpeechVoice("zh-TW", true);
+      if (!voice) {
+        showToast("請先安裝可離線使用的中文語音");
+        return;
+      }
+      const narratives = articles.flatMap((news) => [
+        news.title,
+        news.security ? "吉米資安提醒，" + SECURITY_STATES[news.security].split(" ").slice(1).join(" ") : "",
+        news.summary
+      ]).filter(Boolean);
+      stopAllAudio(false);
+      readingIntel = true;
+      element("readIntelButton").textContent = "停止朗讀";
+      const segments = sentenceSegments(narratives, "zh-TW").map((segment) => ({ ...segment, voice }));
+      speakSegments(segments, (result) => {
+        readingIntel = false;
+        element("readIntelButton").textContent = "自然語速朗讀";
+        if (result === "error") showToast("朗讀中斷，請確認裝置語音設定");
+      });
+    }
+
+    function logStatus(raw) {
+      const status = textValue(raw).replace(/[\[\]【】]/g, "").trim().toLowerCase();
+      if (["已確認", "confirmed", "verified"].includes(status)) return "已確認";
+      return status ? "待驗證" : "";
+    }
+
+    function parseWorkLine(raw, defaults) {
+      let text = textValue(raw).replace(/^(?:[-*•]\s+|\d+[.)、]\s*)/, "");
+      const taskMark = text.match(/^\[([ xX])\]\s*/);
+      if (taskMark) text = text.slice(taskMark[0].length);
+      const tag = text.match(/[\[【](已確認|待驗證)[\]】]/)?.[1];
+      const dateMatch = text.match(/\b\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}(?:日)?/);
+      const foundDate = normalizedDate(dateMatch?.[0]);
+      if (tag) text = text.replace(/[\[【](已確認|待驗證)[\]】]/, "");
+      if (foundDate && dateMatch.index < 4) text = text.replace(dateMatch[0], "");
+      return {
+        date: foundDate || defaults.date,
+        status: tag || defaults.status,
+        task: Boolean(taskMark || defaults.task),
+        done: taskMark ? taskMark[1].toLowerCase() === "x" : Boolean(defaults.done),
+        text: text.replace(/^[\s:：|｜—–·\-]+/, "").trim()
+      };
+    }
+
+    function parseHandoff(text) {
+      let group = { date: localDate(), status: "待驗證", task: true };
+      const logs = [];
+      text.split(/\r?\n/).forEach((raw) => {
+        const line = raw.trim();
+        if (!line || /^[-=_]{3,}$/.test(line)) return;
+        const heading = line.replace(/^#{1,6}\s*/, "");
+        const statusHeading = heading.match(/^[\[【]?(已確認|待驗證)[\]】]?(?:事項|成果)?[：:]?$/);
+        if (statusHeading) {
+          group = { ...group, status: statusHeading[1] };
+          return;
+        }
+        const dateHeading = heading.match(/^\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?$/);
+        if (dateHeading && normalizedDate(heading)) {
+          group = { ...group, date: normalizedDate(heading) };
+          return;
+        }
+        const log = parseWorkLine(heading, group);
+        if (log.text) logs.push(log);
+      });
+      return logs;
+    }
+
+    function normalizeWorkLog(value) {
+      if (typeof value === "string") {
+        const log = parseWorkLine(value, { date: "", status: "待驗證" });
+        if (log.text) return log;
+      }
+      if (!isObject(value)) throw new Error("工作紀錄格式有誤。");
+      const title = textValue(value.title || value.subject);
+      const body = textValue(value.text || value.summary || value.content || value.note || value.description || value["紀錄內容"] || value["內容"] || value["工作紀錄"]);
+      const text = [...new Set([title, body].filter(Boolean))].join("\n");
+      if (!text) throw new Error("工作紀錄缺少內容。");
+      const explicitDate = value.date || value.workDate || value.createdAt || value.timestamp || value["日期"];
+      const explicitStatus = value.status || value.label || (Array.isArray(value.tags) && value.tags.find((tag) => /已確認|待驗證|confirmed|verified|pending/i.test(tag))) || value["狀態"];
+      const date = normalizedDate(explicitDate);
+      if (explicitDate && !date) throw new Error("工作紀錄日期格式有誤。");
+      const done = value.done === true || value.completed === true;
+      const log = parseWorkLine(text, {
+        date,
+        status: logStatus(explicitStatus) || "待驗證",
+        task: value.task === true || typeof value.completed === "boolean" || done,
+        done
+      });
+      if (!log.text) throw new Error("工作紀錄缺少內容。");
+      return log;
+    }
+
+    function workLogKey(log) {
+      return JSON.stringify([log.date, log.status, log.text]);
+    }
+
+    function renderWorkLogs() {
+      const query = element("logSearch").value.toLowerCase().trim().replace(/(\d)[/.](?=\d)/g, "$1-");
+      const words = query.split(/\s+/).filter(Boolean).map((word) => normalizedDate(word) || word);
+      const results = state.workLogs.filter((log) => {
+        const content = (log.date + " [" + log.status + "] " + log.text).toLowerCase();
+        return words.every((word) => content.includes(word));
+      }).sort((a, b) => b.date.localeCompare(a.date));
+      element("logCount").textContent = "顯示 " + results.length + " / " + state.workLogs.length + " 筆";
+      const entries = results.map((log) => {
+        const entry = document.createElement("article");
+        entry.className = "intel-entry";
+        entry.append(makeText("div", (log.date || "日期未標記") + " · [" + log.status + "]", "intel-meta"));
+        if (log.task) {
+          const label = document.createElement("label");
+          label.className = "log-task";
+          label.classList.toggle("is-done", log.done);
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = log.done;
+          checkbox.addEventListener("change", () => {
+            log.done = checkbox.checked;
+            label.classList.toggle("is-done", log.done);
+            saveState();
+          });
+          label.append(checkbox, makeText("span", log.text));
+          entry.append(label);
+        } else {
+          entry.append(makeText("p", log.text));
+        }
+        return entry;
+      });
+      element("workLogs").replaceChildren(...(entries.length ? entries : [makeText("p", "沒有符合的紀錄。", "intel-meta")]));
+    }
+
+    function storeWorkLogs(logs) {
+      const previous = state.workLogs.length;
+      const stored = state.workLogs.map((log) => {
+        const match = logs.find((entry) => workLogKey(entry) === workLogKey(log));
+        return match?.task && !log.task ? match : log;
+      });
+      state.workLogs = mergeBy(logs, stored, workLogKey);
+      saveState();
+      renderWorkLogs();
+      showToast("已新增 " + (state.workLogs.length - previous) + " 筆工作紀錄");
+    }
+
+    function addHandoff(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const logs = parseHandoff(form.elements.handoff.value);
+      if (!logs.length) {
+        showToast("找不到可入庫的工作紀錄");
+        return;
+      }
+      storeWorkLogs(logs);
+      form.reset();
+      form.closest("details").open = false;
+    }
+
+    function addWorkLog(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const date = normalizedDate(form.elements.date.value);
+      const text = textValue(form.elements.text.value);
+      if (!date || !text) {
+        showToast("請填寫日期與內容");
+        return;
+      }
+      storeWorkLogs([{ date, text, status: form.elements.status.value, task: false, done: false }]);
+      form.reset();
+      form.elements.date.value = localDate();
+      form.closest("details").open = false;
+    }
+
     function renderMemos() {
       const box = document.getElementById("memoList");
       box.innerHTML = "";
@@ -1010,7 +1693,12 @@
         div.style.flexDirection = "column";
         div.style.alignItems = "flex-start";
         div.style.gap = "3px";
-        div.innerHTML = `<div style="font-size:10px; opacity:0.75;">[${m.tag}] · ${m.time}</div><div>${m.text}</div>`;
+        const meta = document.createElement("div");
+        meta.className = "intel-meta";
+        meta.textContent = "[" + m.tag + "] · " + m.time;
+        const body = document.createElement("div");
+        body.textContent = m.text;
+        div.append(meta, body);
         div.onclick = () => {
           navigator.clipboard?.writeText(m.text);
           showToast("已複製筆記內容");
@@ -1038,22 +1726,45 @@
       document.querySelectorAll(".tab-pane").forEach((el) => el.classList.remove("active"));
       document.querySelectorAll(".dock-btn").forEach((el) => el.classList.remove("active"));
       document.getElementById(`pane-${tabName}`).classList.add("active");
-      document.getElementById(`dock-${tabName}`).classList.add("active");
+      element("dock-" + (tabName === "horse" ? "home" : tabName)).classList.add("active");
     }
 
-    function toggleProjectTrack() {
-      state.trackIndex = state.trackIndex === 0 ? 1 : 0;
+    function moveProject(direction) {
+      const total = state.projects.length;
+      state.trackIndex = (state.trackIndex + direction + total) % total;
       saveState();
       renderProject();
+    }
+
+    function addProject(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const title = textValue(form.elements.title.value);
+      if (!title) return;
+      if (state.projects.some((project) => project.title === title)) {
+        showToast("已有同名專案");
+        return;
+      }
+      state.projects.push({ id: crypto.randomUUID(), title, sub: "", pct: 0, mins: 0 });
+      state.trackIndex = state.projects.length - 1;
+      saveState();
+      renderProject();
+      form.reset();
+      form.closest("details").open = false;
+      showToast("已新增專案");
     }
 
     function advanceProject() {
-      const p = state.projects[state.trackIndex];
-      p.pct = p.pct >= 100 ? 10 : p.pct + 5;
-      p.mins += 15;
+      const project = state.projects[state.trackIndex];
+      if (project.pct === 100) {
+        showToast("此專案已完成");
+        return;
+      }
+      project.pct = Math.min(100, project.pct + 5);
+      project.mins += 15;
       saveState();
       renderProject();
-      showToast(`已推進 ${p.short} 至 ${p.pct}%`);
+      showToast("已推進至 " + project.pct + "%");
     }
 
     function addFocus15Min() {
@@ -1106,7 +1817,7 @@
       const language = locale.split("-")[0];
       const preferredName = language === "zh"
         ? /mei[- ]?jia|ting[- ]?ting|siri|enhanced/i
-        : /o[- ]?ren|hattori|siri|enhanced|premium/i;
+        : /o[- ]?ren|hattori|kyoko|siri|enhanced|premium/i;
       const voiceLocale = (voice) => voice.lang.toLowerCase().replaceAll("_", "-");
       const voices = speechVoices.filter((voice) =>
         voiceLocale(voice).split("-")[0] === language && (!localOnly || voice.localService)
@@ -1165,12 +1876,11 @@
         }
 
         const segment = segments[index];
-        const isJapanese = segment.lang === "ja-JP";
         const utterance = new SpeechSynthesisUtterance(segment.text);
         const voice = segment.voice || preferredSpeechVoice(segment.lang);
         utterance.lang = segment.lang;
-        utterance.rate = isJapanese ? 0.82 : 0.78;
-        utterance.pitch = isJapanese ? 1.02 : 1.0;
+        utterance.rate = 0.80;
+        utterance.pitch = 1.0;
         if (voice) utterance.voice = voice;
         queue.utterance = utterance;
         utterance.onend = () => {
@@ -1178,7 +1888,7 @@
           if (index + 1 === segments.length) {
             finish("finished");
           } else {
-            queue.timer = setTimeout(() => speakNext(index + 1), isJapanese ? 500 : 450);
+            queue.timer = setTimeout(() => speakNext(index + 1), 500);
           }
         };
         utterance.onerror = () => finish("error");
@@ -1258,7 +1968,7 @@
       }
 
       const index = state.deckMode === "jp" ? state.cardIndex % jpDeck.length : 0;
-      const segments = sentenceSegments([aiNews.summary], "zh-TW")
+      const segments = sentenceSegments(currentNews().map((news) => news.summary), "zh-TW")
         .map((segment) => ({ ...segment, voice: chineseVoice }));
       segments.push({ text: jpDeck[index].t1, lang: "ja-JP", voice: japaneseVoice });
 
@@ -1364,28 +2074,130 @@
     }
 
     function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const backup = { format: "anita-eink-terminal", version: 2, exportedAt: new Date().toISOString(), state };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `anita_eink_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = "anita_eink_v2_" + localDate() + ".json";
+      document.body.append(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast("已下載 JSON 備份檔");
     }
 
+    function importedBackup(raw) {
+      if (isObject(raw) && raw.format === "anita-eink-terminal" && raw.version !== 2) {
+        throw new Error("此終端備份版本不受支援。");
+      }
+      const payload = raw?.state ?? raw?.data ?? raw;
+      const dashboardLogs = Array.isArray(payload) ? payload
+        : payload?.workLogs ?? payload?.work_logs ?? payload?.workRecords ?? payload?.records ?? payload?.logs ?? payload?.["工作紀錄"];
+      const terminalKeys = ["projects", "memos", "news", "quota", "deckMode", "cardIndex", "trackIndex"];
+      const isTerminal = isObject(payload) && terminalKeys.some((key) => Object.hasOwn(payload, key));
+      if (!isTerminal && !Array.isArray(dashboardLogs)) {
+        throw new Error("找不到終端備份資料或工作紀錄陣列。");
+      }
+      if (dashboardLogs !== undefined && !Array.isArray(dashboardLogs)) {
+        throw new Error("工作紀錄必須為 JSON 陣列。");
+      }
+      const logs = (dashboardLogs || []).map(normalizeWorkLog);
+      const next = {
+        ...state,
+        workLogs: mergeBy(logs, state.workLogs, workLogKey)
+      };
+      if (isTerminal) {
+        ["projects", "memos", "news"].forEach((key) => {
+          if (Object.hasOwn(payload, key) && !Array.isArray(payload[key])) throw new Error(key + " 必須為 JSON 陣列。");
+        });
+        if (Object.hasOwn(payload, "quota") && !isObject(payload.quota)) throw new Error("額度資料格式有誤。");
+        const backup = restoreState({ ...payload, workLogs: logs });
+        if (payload.projects?.length) {
+          const activeId = backup.projects[backup.trackIndex].id;
+          next.projects = mergeBy(state.projects, payload.projects.map(normalizeProject), (project) => project.id);
+          const selected = next.projects.findIndex((project) => project.id === activeId);
+          next.trackIndex = selected >= 0 ? selected : state.trackIndex;
+        }
+        if (payload.memos) next.memos = mergeBy(backup.memos, state.memos, (memo) => JSON.stringify([memo.tag, memo.time, memo.text]));
+        if (payload.news) next.news = mergeBy(backup.news, state.news.filter((news) =>
+          !backup.news.some((entry) => newsKey(news) === newsKey(entry))), newsKey);
+        if (payload.quota) next.quota = backup.quota;
+        if (Object.hasOwn(payload, "deckMode")) next.deckMode = backup.deckMode;
+        if (Object.hasOwn(payload, "cardIndex")) next.cardIndex = backup.cardIndex;
+      }
+      return { next, processed: logs.length };
+    }
+
+    async function importBackupJson(event) {
+      const picker = event.currentTarget;
+      const file = picker.files[0];
+      if (!file) return;
+      const status = element("backupStatus");
+      picker.disabled = true;
+      try {
+        if (!/\.json$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+          throw new Error("請選擇小於 5 MB 的 .json 備份檔。");
+        }
+        const { next, processed } = importedBackup(JSON.parse(await file.text()));
+        const added = next.workLogs.length - state.workLogs.length;
+        storeState(next);
+        state = next;
+        renderTerminal();
+        status.textContent = "匯入完成。處理 " + processed + " 筆工作紀錄，新增 " + added + " 筆。";
+      } catch (error) {
+        status.textContent = error instanceof SyntaxError ? "匯入失敗。檔案不是有效的 JSON。"
+          : "匯入失敗。" + (error.name === "QuotaExceededError" ? "本機儲存空間不足。" : error.message);
+      } finally {
+        picker.value = "";
+        picker.disabled = false;
+      }
+    }
+
+    async function copyText(text, success) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(success);
+      } catch {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        showToast(copied ? success : "目前無法存取剪貼簿");
+      }
+    }
+
+    function copyWeeklyLogs() {
+      const monday = new Date();
+      monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+      const sunday = new Date(monday);
+      sunday.setDate(sunday.getDate() + 6);
+      const first = localDate(monday);
+      const last = localDate(sunday);
+      const logs = state.workLogs.filter((log) => log.date >= first && log.date <= last)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (!logs.length) {
+        showToast("本週尚無工作紀錄");
+        return;
+      }
+      const lines = logs.map((log) =>
+        "- " + log.date + " [" + log.status + "]" + (log.task ? (log.done ? " [x]" : " [ ]") : "")
+        + " " + log.text.replace(/\s*\n\s*/g, " "));
+      copyText(["本週工作紀錄（" + first + " 至 " + last + "）", ...lines].join("\n"), "已複製本週工作紀錄摘要");
+    }
+
     function copyHandoffSummary() {
-      const p0 = state.projects[0];
-      const p1 = state.projects[1];
-      const summary = `[Anita 隨身微終端進度回報]
-- 控夢超能力進度：${p0.pct}%（累計 ${p0.mins} 分鐘）
-- iPAS 初級備考進度：${p1.pct}%（累計 ${p1.mins} 分鐘）
-- 本機靈感速記則數：${state.memos.length} 則`;
-      navigator.clipboard?.writeText(summary);
-      showToast("已複製進度摘要，可直接貼給智慧");
+      const projects = state.projects.map((project) =>
+        "- " + project.title + " " + project.pct + "%（累計 " + project.mins + " 分鐘）");
+      const lines = ["[Anita 隨身微終端進度回報]", ...projects, "- 本機靈感速記 " + state.memos.length + " 則"];
+      copyText(lines.join("\n"), "已複製進度摘要");
     }
 
     function resetAllData() {
+      if (!window.confirm("確定要清除這個瀏覽器中的專案、額度、情報、工作紀錄與筆記？")) return;
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }
@@ -1400,13 +2212,24 @@
       }, 1800);
     }
 
+    function renderTerminal() {
+      renderProject();
+      renderQuota();
+      renderCard();
+      renderMemos();
+      renderIntelNews();
+      renderWorkLogs();
+    }
+
     // 初始化
     loadState();
+    element("workLogForm").elements.date.value = localDate();
     updateClockAndCountdowns();
-    setInterval(updateClockAndCountdowns, 15000);
-    renderProject();
-    renderCard();
-    renderMemos();
+    setInterval(() => {
+      updateClockAndCountdowns();
+      renderQuota(false);
+    }, 15000);
+    renderTerminal();
   </script>
 </body>
 </html>
